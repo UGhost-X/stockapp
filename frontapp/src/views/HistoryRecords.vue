@@ -7,7 +7,7 @@
         :columns="columns"
         :pagination="pagination"
         size="large"
-        :scroll="{ y: 430 }"
+        :scroll="{y:'calc(66vh)'}"
         :data-source="tabledata">
         <template #emptyText>
           <a-empty description="暂无数据" />
@@ -30,7 +30,7 @@
   </a-layout>
 </template>
 <script setup lang="ts">
-import { ref, Ref } from "vue";
+import { onMounted, ref, Ref } from "vue";
 import { computed } from "vue";
 import type { TableProps } from "ant-design-vue";
 
@@ -134,57 +134,60 @@ const tabledata: Ref<DataItem[]> = ref([
     key: "1",
     code: "6020000",
     name: "xxxxxxx",
-  },
-  {
-    key: "2",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
+    code: "6020000",
+    name: "xxxxxxx",
+  },  {
+    key: "1",
     code: "6020000",
     name: "xxxxxxx",
   },
-  {
-    key: "3",
-    code: "6020000",
-    name: "xxxxxxx",
-  },
-  {
-    key: "3",
-    code: "6020000",
-    name: "xxxxxxx",
-  },
-  {
-    key: "3",
-    code: "6020000",
-    name: "xxxxxxx",
-  },
-  {
-    key: "3",
-    code: "6020000",
-    name: "xxxxxxx",
-  },
-  {
-    key: "2",
-    code: "6020000",
-    name: "xxxxxxx",
-  },
-  {
-    key: "3",
-    code: "6020000",
-    name: "xxxxxxx",
-  },
-  {
-    key: "3",
-    code: "6020000",
-    name: "xxxxxxx",
-  },
-  {
-    key: "3",
-    code: "6020000",
-    name: "xxxxxxx",
-  },
-  {
-    key: "3",
-    code: "60110000",
-    name: "xxxxxxx",
-  },
+
 ]);
 const onDeleteRecord = (key: string) => {
   tabledata.value = tabledata.value.filter((item) => item.key !== key);
@@ -206,6 +209,7 @@ const current = ref(6);
 //   },
 // });
 
+
 const pagination = computed(() => ({
   total: 200,
   current: 1, //current.value,
@@ -213,14 +217,18 @@ const pagination = computed(() => ({
 }));
 </script>
 <style scoped>
-/* tr:nth-child(2n) */
+
+:deep(.ant-table-body){
+  min-height: calc(66vh);
+}
+
 :deep(.ant-table-tbody) {
   background-color: rgba(255, 255, 255, 0.3);
 }
 
 :deep(.ant-table-wrapper .ant-table-pagination.ant-pagination) {
   /* position: relative; */
-  padding: 30px 20px 20px 0;
+  padding: 15px 20px 15px 0;
   margin: 0;
   border-top: dashed 1px #ced6e0;
   /* bottom: 0px; */
@@ -233,7 +241,7 @@ const pagination = computed(() => ({
   background-color: rgb(255, 255, 255);
   /* border: rgba(0, 0, 0, 0.1) solid 2px; */
   border-radius: 2px;
-  min-height: calc(100vh - 83px);
+  max-height: calc(100vh - 83px);
   box-shadow: 5px 5px 4px rgba(0, 0, 0, 0.1);
 }
 
@@ -244,7 +252,7 @@ const pagination = computed(() => ({
   border-width: 2px;
   border-radius: 15px; */
   /* height: 75vh; */
-  max-height: 60vh;
+  min-height: 60vh;
   padding: 5px 5px;
 }
 </style>
