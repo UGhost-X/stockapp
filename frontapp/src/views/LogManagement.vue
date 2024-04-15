@@ -11,9 +11,7 @@
     </a-col>
     <a-col :span="18" class="logstyle">
       <div class="loginfo">
-        12222223 52333333 2223544 11132131 11313dddddddddddddddddddddddddddd
-        11313dddddddddddddddddddddddddddd 11313dddddddddddddddddddddddddddd
-        11313dddddddddddddddddddddddddddd
+        <WebSocketLog :server-message="serverMessage"></WebSocketLog>
       </div>
     </a-col>
   </a-row>
@@ -22,6 +20,8 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import RunIcon from "@/components/RunIcon.vue";
+import WebSocketLog from "@/components/WebSocketLog.vue"
+const serverMessage = ref("hello WebSocket")
 </script>
 
 <style scoped>
@@ -40,7 +40,7 @@ import RunIcon from "@/components/RunIcon.vue";
 
 .loginfo {
   position: absolute;
-  font-size: 102px;
+  font-size: 12px;
   /* background-color: rgba(0, 0, 0, 0.336); */
   left: calc(100vw - 94vw);
   top: calc(10vh);
