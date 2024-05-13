@@ -3,7 +3,8 @@
     <a-col :span="6">
       <a-card :bordered="false" class="functionalpannel">
           <a-space>
-            <a-button type="primary" size="large" style="display: flex;align-items: center;">
+            <a-button type="primary" size="large" 
+            style="display: flex;align-items: center;">
               <template #icon><RunIcon /></template>
               运行</a-button>
           </a-space>
@@ -21,7 +22,13 @@
 import { ref } from "vue";
 import RunIcon from "@/components/RunIcon.vue";
 import WebSocketLog from "@/components/WebSocketLog.vue"
-const serverMessage = ref("hello WebSocket")
+const serverMessage = ref("hello!")
+
+
+
+
+
+
 </script>
 
 <style scoped>

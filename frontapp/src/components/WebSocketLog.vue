@@ -12,7 +12,7 @@
   import { ref, onMounted, onBeforeUnmount } from 'vue';
   
   const props = defineProps({
-    url:{default:'ws://localhost:8081/api/websocket/log',type:String},
+    url:{default:'ws://localhost:8081/api/websocket/log/123',type:String},
     serverMessage:{type:String,default:""}
   })
     
