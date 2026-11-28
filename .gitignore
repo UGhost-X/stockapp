@@ -1,8 +1,18 @@
-# 忽略所有的 .log 文件
+# Runtime data
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
 *.log
 
-# 忽略 node_modules 目录
+# Dependencies and build output
 node_modules/
-
-# 忽略编译输出目录
 dist/

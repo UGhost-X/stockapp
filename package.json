@@ -1,32 +1,30 @@
 {
   "name": "stockbackend",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "src/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "prod": "export NODE_ENV=prod && node .\\src\\index.js",
-    "dev": "set NODE_ENV=dev && nodemon .\\src\\index.js",
-    "build": "npx babel src -d dist"
+    "test": "node --test tests/*.test.js",
+    "dev": "nodemon src/index.js",
+    "start": "node src/index.js",
+    "check": "node --check src/index.js && node --test tests/*.test.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Local SQLite-backed Shanghai and Shenzhen main board market data service",
   "dependencies": {
-    "axios": "^1.7.3",
+    "better-sqlite3": "^13.2.0",
+    "compression": "^1.8.2",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
-    "mysql": "^2.18.1",
     "node-cron": "^3.0.3",
     "p-limit": "^3.1.0",
-    "request": "^2.88.2",
-    "stockbackend": "file:",
-    "util": "^0.12.5",
     "winston": "^3.14.0"
   },
   "devDependencies": {
-    "@babel/cli": "^7.24.8",
-    "@babel/core": "^7.25.2",
-    "@babel/preset-env": "^7.25.3"
+    "nodemon": "^3.1.14"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }
