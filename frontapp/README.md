@@ -1,19 +1,20 @@
 # frontapp
 
-## Project setup
-```
+Vue 3 + Vite 前端，通过 `/api` 查询本地 SQLite 行情数据。
+
+## 开发
+
+```powershell
 npm install
+npm run dev
 ```
 
-### Compiles and hot-reloads for development
-```
-npm run serve
-```
+开发地址：`http://localhost:9090`
 
-### Compiles and minifies for production
-```
+## 生产构建
+
+```powershell
 npm run build
 ```
 
-### Customize configuration
-See [Configuration Reference](https://cli.vuejs.org/config/).
+产物位于 `dist/`，后端启动后会自动托管该目录。

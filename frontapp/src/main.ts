@@ -1,16 +1,34 @@
-import { createApp, onBeforeMount, onMounted } from "vue";
-import App from "./App.vue";
-import router from "./router";
-import store from "./store";
-import Antd from "ant-design-vue";
-//@ts-ignore
-import VuewechatTitle from "vue-wechat-title";
-import "@/assets/style/index.less";
-
+import { createApp } from 'vue';
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  ConfigProvider,
+  Descriptions,
+  Empty,
+  Input,
+  Layout,
+  Progress,
+  Row,
+  Select,
+  Space,
+  Spin,
+  Statistic,
+  Table,
+  Tag,
+} from 'ant-design-vue';
+import 'ant-design-vue/dist/reset.css';
+import '@/assets/style/index.less';
+import App from './App.vue';
+import router from './router';
 
 const app = createApp(App);
-app.use(VuewechatTitle);
-app.use(store);
+
+[
+  Alert, Button, Card, Col, ConfigProvider, Descriptions, Empty, Input, Layout,
+  Progress, Row, Select, Space, Spin, Statistic, Table, Tag,
+].forEach((component) => app.use(component));
+
 app.use(router);
-app.use(Antd);
-app.mount("#app");
+app.mount('#app');
