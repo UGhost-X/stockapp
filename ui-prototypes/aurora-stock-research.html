@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个股研究 · 星图终端 Aurora</title>
+  <link rel="stylesheet" href="aurora-pages.css">
+  <style>
+    .stock-hero { padding: 20px 22px; display: grid; grid-template-columns: minmax(280px, 1.1fr) minmax(410px, 1.4fr) auto; gap: 22px; align-items: center; margin-bottom: 14px; }
+    .stock-identity { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .stock-logo { width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; border: 1px solid rgba(81,215,255,.22); color: #c7edff; background: linear-gradient(145deg,#193957,#10243a); font-size: 19px; font-weight: 650; flex: 0 0 auto; }
+    .stock-title { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .stock-title h1 { margin: 0; font-size: 25px; letter-spacing: -.03em; }
+    .stock-code { color: var(--muted); font: 11px var(--mono); }
+    .stock-tagline { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .quote-block { display: flex; align-items: center; gap: 18px; }
+    .quote-main { min-width: 132px; }
+    .quote-price { font: 600 39px var(--mono); letter-spacing: -.05em; }
+    .quote-change { margin-top: 5px; display: flex; align-items: center; gap: 8px; font: 11px var(--mono); }
+    .quote-change b { padding: 3px 6px; border-radius: 5px; background: var(--up-soft); }
+    .quote-grid { display: grid; grid-template-columns: repeat(3, minmax(62px, 1fr)); gap: 12px 18px; }
+    .quote-grid div span { display: block; color: var(--subtle); font-size: 9px; }
+    .quote-grid div b { display: block; margin-top: 4px; color: #bdcbd9; font: 500 10.5px var(--mono); }
+    .hero-actions { display: flex; align-items: center; gap: 7px; }
+    .icon-btn { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; color: #8aa0b6; background: rgba(255,255,255,.025); cursor: pointer; }
+    .icon-btn:hover { color: var(--cyan); border-color: rgba(81,215,255,.3); }
+    .research-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+    .chart-card .card-body { padding: 12px 14px 14px; }
+    .chart-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chart-legend { display: flex; align-items: center; gap: 13px; color: var(--subtle); font: 9px var(--mono); }
+    .chart-legend i { display: inline-block; width: 14px; height: 2px; margin-right: 5px; vertical-align: middle; }
+    .price-chart-shell { position: relative; height: 430px; margin-top: 4px; }
+    .price-chart { width: 100%; height: 100%; display: block; overflow: visible; }
+    .price-chart text { font-family: var(--mono); }
+    .chart-overlay-tip { position: absolute; z-index: 4; width: 175px; padding: 9px 10px; border: 1px solid rgba(81,215,255,.28); border-radius: 9px; background: rgba(8,17,30,.97); box-shadow: 0 14px 36px rgba(0,0,0,.48); pointer-events: none; font: 9.5px var(--mono); color: #9eafc2; line-height: 1.65; }
+    .chart-overlay-tip strong { display: block; color: #e7f6ff; font-size: 11px; margin-bottom: 3px; }
+    .chart-overlay-tip b { color: #cfdce9; font-weight: 500; }
+    .chart-note { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px 0; color: var(--subtle); font: 9px var(--mono); }
+    .right-research-stack { display: grid; gap: 14px; }
+    .valuation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .valuation-item { padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.022); }
+    .valuation-item span { display: block; color: var(--subtle); font-size: 9px; }
+    .valuation-item b { display: block; margin-top: 5px; color: #d1deea; font: 500 12px var(--mono); }
+    .flow-main { padding: 13px; border: 1px solid rgba(255,100,114,.13); border-radius: 10px; background: rgba(255,100,114,.045); }
+    .flow-main span { color: #9a7d82; font-size: 9.5px; }
+    .flow-main strong { display: block; margin-top: 5px; color: var(--up); font: 600 21px var(--mono); }
+    .flow-track { height: 5px; margin-top: 10px; border-radius: 5px; overflow: hidden; background: rgba(43,209,154,.34); }
+    .flow-track i { display: block; height: 100%; background: linear-gradient(90deg,#e04457,var(--up)); }
+    .flow-meta { display: flex; justify-content: space-between; margin-top: 6px; color: var(--subtle); font: 9px var(--mono); }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, .55fr); gap: 14px; margin-top: 14px; align-items: start; }
+    .data-tabs { display: flex; gap: 3px; border-bottom: 1px solid var(--line); padding: 0 16px; }
+    .data-tabs button { min-height: 42px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; color: #66788e; background: transparent; cursor: pointer; font-size: 11px; }
+    .data-tabs button.active { color: #dff8ff; border-bottom-color: var(--cyan); }
+    .tab-panel { display: none; padding: 16px; }
+    .tab-panel.active { display: block; }
+    .financial-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .financial-summary .valuation-item b { font-size: 13px; }
+    .company-copy { color: #9badc0; font-size: 11px; line-height: 1.85; }
+    .company-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .company-meta div { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; }
+    .company-meta span { display: block; color: var(--subtle); font-size: 9px; }
+    .company-meta b { display: block; margin-top: 4px; color: #bccbda; font-size: 10px; font-weight: 500; }
+    .announcement-list { display: grid; gap: 2px; }
+    .announcement-row { display: grid; grid-template-columns: 70px 1fr; gap: 10px; padding: 10px 6px; border-bottom: 1px solid rgba(145,176,218,.07); }
+    .announcement-row time { color: #5d7188; font: 9px var(--mono); }
+    .announcement-row a { color: #bdcbd9; font-size: 10.5px; line-height: 1.55; }
+    .announcement-row a:hover { color: var(--cyan); }
+    .note-editor { width: 100%; min-height: 190px; resize: vertical; padding: 12px; border: 1px solid var(--line); border-radius: 9px; color: #c5d3e1; background: rgba(5,12,22,.38); font-size: 11px; line-height: 1.75; }
+    .note-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; color: var(--subtle); font: 9px var(--mono); }
+    .industry-profile { padding: 15px; }
+    .industry-head { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.022); }
+    .industry-head span { color: #c1cfdd; font-size: 11px; }
+    .industry-head b { font: 500 11px var(--mono); }
+    .concept-cloud { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .concept-cloud .tag { min-height: 23px; }
+    .peer-list { display: grid; gap: 2px; margin-top: 12px; }
+    .peer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 4px; border-bottom: 1px solid rgba(145,176,218,.06); }
+    .peer-row:last-child { border-bottom: 0; }
+    .peer-name { color: #bfcddd; font-size: 10.5px; }
+    .peer-meta { color: #53657b; font: 9px var(--mono); }
+    @media (max-width: 1180px) { .stock-hero { grid-template-columns: 1fr 1fr; } .hero-actions { grid-column: 1 / -1; } .research-grid, .lower-grid { grid-template-columns: 1fr; } .right-research-stack { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 720px) { .stock-hero { grid-template-columns: 1fr; padding: 16px; } .quote-block { flex-wrap: wrap; } .quote-grid { grid-template-columns: repeat(2, 1fr); } .right-research-stack { grid-template-columns: 1fr; } .price-chart-shell { height: 360px; } .financial-summary { grid-template-columns: 1fr 1fr; } .company-meta { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body data-page="research">
+<div class="page-shell">
+  <aside class="rail">
+    <a class="brand-mark" href="index.html" aria-label="返回原型目录"></a>
+    <nav class="rail-nav" aria-label="主导航">
+      <a class="rail-link" data-page="overview" data-label="市场总览" href="aurora-terminal.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+      <a class="rail-link" data-page="market" data-label="行情中心" href="aurora-market-center.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg></a>
+      <a class="rail-link" data-page="heatmap" data-label="板块热力图" href="aurora-sector-heatmap.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="12" rx="1"/><rect x="13" y="3" width="8" height="7" rx="1"/><rect x="13" y="12" width="4" height="9" rx="1"/><rect x="19" y="12" width="2" height="9" rx="1"/><rect x="3" y="17" width="8" height="4" rx="1"/></svg></a>
+      <a class="rail-link" data-page="research" data-label="个股研究" href="aurora-stock-research.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 18V6m0 9 5-5 4 3 5-7"/><circle cx="19" cy="6" r="1.8"/></svg></a>
+      <a class="rail-link" data-page="ops" data-label="同步任务" href="aurora-terminal.html#data-pulse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 7h-7m7 5h-7m7 5h-7M4 7h5m-5 5h5m-5 5h5"/><circle cx="4" cy="7" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="17" r="1"/></svg></a>
+    </nav>
+    <div class="rail-bottom"><i class="data-dot" title="行情服务正常"></i><div class="rail-avatar">SL</div></div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumbs"><a href="aurora-market-center.html">行情中心</a><span>/</span><b id="crumbStock">个股研究</b></div>
+      <label class="global-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="globalSearch" type="search" placeholder="搜索股票、板块或代码" aria-label="全局搜索"><span class="hotkey">Ctrl K</span></label>
+      <div class="top-meta"><span class="market-chip"><i></i> 已收盘</span><span class="source-chip">2026-11-27 · 东方财富</span><button class="top-action" type="button" data-action="sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M18.4 9A7 7 0 0 0 6.1 6.3L4 9m16 6-2.1 2.7A7 7 0 0 1 5.6 15"/></svg><span>同步状态</span></button></div>
+    </header>
+
+    <main class="page-content">
+      <div class="status-banner" id="sampleBanner" style="display:none"><i></i><span>当前完整图表与财务样本为东山精密，其他股票展示页面结构；正式版将由 SQLite 按股票代码返回。</span></div>
+      <section class="card stock-hero">
+        <div class="stock-identity"><div class="stock-logo" id="stockLogo">东</div><div><div class="stock-title"><h1 id="stockName">东山精密</h1><span class="tag cyan" id="marketTag">深证主板</span><span class="tag" id="industryTag">元件</span></div><div class="stock-code" id="stockCode">002384.SZ · 江苏板块</div><div class="stock-tagline" id="stockConcepts"></div></div></div>
+        <div class="quote-block"><div class="quote-main"><div class="quote-price" id="stockPrice">79.77</div><div class="quote-change"><b class="up-text" id="stockChange">+10.00%</b><span class="up-text" id="stockChangeAmount">+7.25</span></div></div><div class="quote-grid"><div><span>今开</span><b id="quoteOpen">72.55</b></div><div><span>最高</span><b class="up-text" id="quoteHigh">79.77</b></div><div><span>最低</span><b id="quoteLow">72.00</b></div><div><span>成交额</span><b id="quoteAmount">121.78 亿</b></div><div><span>换手率</span><b id="quoteTurnover">11.53%</b></div><div><span>总市值</span><b id="quoteCap">1,553.13 亿</b></div></div></div>
+        <div class="hero-actions"><button class="btn primary" type="button" id="watchButton">＋ 加入观察</button><button class="icon-btn" type="button" id="copyCode" aria-label="复制股票代码"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button><a class="icon-btn" href="aurora-market-center.html" aria-label="返回行情中心"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m15 18-6-6 6-6"/></svg></a></div>
+      </section>
+
+      <section class="research-grid">
+        <article class="card chart-card">
+          <div class="card-head"><div><div class="card-title"><i></i> 价格走势</div><div class="card-sub">真实分时与日 K · 悬停查看 OHLC 与成交量</div></div><div class="chart-toolbar"><div class="segmented" id="periodTabs"><button class="active" data-period="intraday">分时</button><button data-period="day">日 K</button><button data-period="week">周 K</button><button data-period="month">月 K</button></div><div class="chart-legend"><span><i style="background:#f7c96b"></i>MA5</span><span><i style="background:#5d8cff"></i>MA10</span><span><i style="background:#a476ff"></i>MA20</span></div></div></div>
+          <div class="card-body"><div class="price-chart-shell"><svg class="price-chart" id="priceChart" viewBox="0 0 980 430" preserveAspectRatio="none" role="img" aria-label="东山精密价格走势"></svg><div class="chart-overlay-tip" id="chartTooltip" hidden></div></div><div class="chart-note"><span id="chartSourceNote">2026-11-27 · 分时 241 个数据点</span><span>数据源：东方财富</span></div></div>
+        </article>
+
+        <aside class="right-research-stack">
+          <article class="card"><div class="card-head"><div><div class="card-title"><i></i> 资金与估值</div><div class="card-sub">收盘快照 · 单位人民币</div></div></div><div class="card-body"><div class="flow-main"><span>主力净流入</span><strong id="mainFlow">+28.56 亿</strong><div class="flow-track"><i id="flowBar" style="width:23%"></i></div><div class="flow-meta"><span>占成交额 <b id="flowRatio">23.46%</b></span><span>净流入</span></div></div><div class="valuation-grid" style="margin-top:10px"><div class="valuation-item"><span>市盈率 TTM</span><b id="peValue">22.03</b></div><div class="valuation-item"><span>市净率</span><b id="pbValue">5.90</b></div><div class="valuation-item"><span>流通市值</span><b id="floatCap">1,105.87 亿</b></div><div class="valuation-item"><span>量比</span><b id="volumeRatio">1.14</b></div></div></div></article>
+          <article class="card"><div class="card-head"><div><div class="card-title"><i></i> 交易状态</div><div class="card-sub">数据完整性</div></div><span class="tag cyan">已同步</span></div><div class="card-body"><div class="valuation-grid"><div class="valuation-item"><span>最新交易日</span><b>2026-11-27</b></div><div class="valuation-item"><span>日线覆盖</span><b>90 / 90</b></div><div class="valuation-item"><span>复权方式</span><b>前复权</b></div><div class="valuation-item"><span>数据源</span><b>Eastmoney</b></div></div><div class="source-note" style="margin-top:10px"><span>ⓘ</span><span>正式系统从 SQLite 读取日线与快照；分时线需要新增 intraday_bars 表并在交易时段增量写入。</span></div></div></article>
+        </aside>
+      </section>
+
+      <section class="lower-grid">
+        <article class="card">
+          <div class="data-tabs" id="researchTabs"><button class="active" data-tab="finance">财务概览</button><button data-tab="company">公司概况</button><button data-tab="announcements">公告与事件</button><button data-tab="notes">研究笔记</button></div>
+          <div class="tab-panel active" id="tab-finance">
+            <div class="financial-summary"><div class="valuation-item"><span>2026 Q3 营收</span><b id="finRevenue">--</b></div><div class="valuation-item"><span>归母净利润</span><b id="finProfit">--</b></div><div class="valuation-item"><span>净利润同比</span><b class="up-text" id="finProfitYoy">--</b></div><div class="valuation-item"><span>ROE</span><b id="finRoe">--</b></div></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th class="left">报告期</th><th>EPS</th><th>营收</th><th>归母净利</th><th>营收同比</th><th>净利同比</th><th>ROE</th><th>毛利率</th><th>负债率</th></tr></thead><tbody id="financeBody"></tbody></table></div>
+          </div>
+          <div class="tab-panel" id="tab-company">
+            <div class="company-copy" id="companyProfile"></div>
+            <div class="company-meta"><div><span>公司全称</span><b id="companyName">--</b></div><div><span>上市日期</span><b id="listingDate">--</b></div><div><span>官方网站</span><b id="companyWebsite">--</b></div><div><span>员工人数</span><b id="employeeCount">--</b></div></div>
+          </div>
+          <div class="tab-panel" id="tab-announcements"><div class="announcement-list" id="announcementList"></div></div>
+          <div class="tab-panel" id="tab-notes"><textarea class="note-editor" id="noteEditor" placeholder="记录估值判断、风险点、后续跟踪指标…"></textarea><div class="note-footer"><span>笔记保存在当前浏览器 localStorage，正式版写入 SQLite。</span><button class="btn primary" type="button" id="saveNote">保存笔记</button></div></div>
+        </article>
+
+        <aside class="card industry-profile">
+          <div class="card-head" style="margin:-15px -15px 14px"><div><div class="card-title"><i></i> 行业与概念</div><div class="card-sub">板块归属与同业定位</div></div><a class="card-link" id="industryHeatmapLink" href="aurora-sector-heatmap.html?type=industry&board=BK0459">查看热力图</a></div>
+          <div class="industry-head"><span id="industryName">元件</span><b class="up-text" id="industryPct">+10.61%</b></div>
+          <div class="concept-cloud" id="conceptCloud"></div>
+          <div class="constituent-title" style="margin-top:17px">同行业成交额前列<span id="peerCount">--</span></div>
+          <div class="peer-list" id="peerList"></div>
+        </aside>
+      </section>
+
+      <div class="source-note"><span>ⓘ</span><span>页面为独立个股研究页，不再使用侧边抽屉。数据接口覆盖 quote、trends2、kline、fflow、公告、财务和公司概况；缺少的分时历史与板块归属需落入 SQLite。</span></div>
+    </main>
+  </div>
+</div>
+<script src="data/aurora-phase2-data.js"></script>
+<script src="aurora-pages.js"></script>
+<script>
+  (function () {
+    const d = Aurora.data;
+    const params = new URLSearchParams(location.search);
+    const requestedCode = params.get('code') || d.stock.code;
+    const summary = d.stocks.find((item) => item.code === requestedCode);
+    const isSample = requestedCode === d.stock.code;
+    const stock = isSample ? Object.assign({}, d.stock, summary || {}) : Object.assign({}, summary || d.stock);
+    const svg = document.getElementById('priceChart');
+    const tooltip = document.getElementById('chartTooltip');
+    let period = 'intraday';
+    let chartState = null;
+
+    function setText(id, value) { const el = document.getElementById(id); if (el) el.textContent = value; }
+    function exchangeOf(code) { return code.startsWith('6') ? 'SH' : code.startsWith('0') || code.startsWith('3') ? 'SZ' : '--'; }
+
+    function initHeader() {
+      const exchange = stock.exchange || exchangeOf(stock.code);
+      setText('crumbStock', stock.name + ' · ' + stock.code);
+      setText('stockLogo', stock.name.replace('*', '').slice(0, 1));
+      setText('stockName', stock.name);
+      setText('stockCode', stock.code + '.' + exchange + ' · ' + (stock.region || '沪深主板'));
+      setText('marketTag', exchange === 'SH' ? '上证主板' : '深证主板');
+      setText('industryTag', stock.industry || '未分类');
+      setText('stockPrice', Number(stock.price || stock.close || 0).toFixed(2));
+      setText('stockChange', Aurora.formatPct(stock.pct));
+      setText('stockChangeAmount', (Number(stock.change || 0) >= 0 ? '+' : '') + Number(stock.change || 0).toFixed(2));
+      document.getElementById('stockChange').className = Aurora.pctClass(stock.pct);
+      document.getElementById('stockChangeAmount').className = Aurora.pctClass(stock.pct);
+      setText('quoteOpen', Number(stock.open || 0).toFixed(2));
+      setText('quoteHigh', Number(stock.high || 0).toFixed(2));
+      setText('quoteLow', Number(stock.low || 0).toFixed(2));
+      setText('quoteAmount', Aurora.formatAmount(stock.amount));
+      setText('quoteTurnover', Aurora.formatPct(stock.turnover, 2, false));
+      setText('quoteCap', Aurora.formatAmount(stock.marketCap));
+      setText('peValue', Number(stock.pe || 0).toFixed(2));
+      setText('pbValue', Number(stock.pb || 0).toFixed(2));
+      setText('floatCap', Aurora.formatAmount(stock.floatMarketCap));
+      setText('volumeRatio', Number(stock.volumeRatio || 1.14).toFixed(2));
+      const flow = Number(stock.mainNetInflow || 0);
+      const flowRatio = Number(stock.amount || 1) ? flow / Number(stock.amount) * 100 : 0;
+      setText('mainFlow', (flow >= 0 ? '+' : '') + Aurora.formatAmount(flow));
+      setText('flowRatio', Aurora.formatPct(flowRatio, 2, false));
+      document.getElementById('flowBar').style.width = Math.max(2, Math.min(100, Math.abs(flowRatio) * 2.4)) + '%';
+      const concepts = (stock.concepts || d.stock.concepts || []).slice(0, 7);
+      document.getElementById('stockConcepts').innerHTML = concepts.slice(0, 5).map((item) => `<span class="tag">${item}</span>`).join('') + (concepts.length > 5 ? `<span class="tag">+${concepts.length - 5}</span>` : '');
+      document.getElementById('sampleBanner').style.display = isSample ? 'none' : 'flex';
+      document.getElementById('industryName').textContent = stock.industry || '未分类';
+      document.getElementById('industryHeatmapLink').href = 'aurora-sector-heatmap.html?type=industry&board=' + (stock.boardCode || 'BK0459');
+      document.getElementById('chartSourceNote').textContent = '2026-11-27 · ' + (isSample ? '真实样本' : '页面结构样本');
+    }
+
+    function aggregateBars(bars, groupSize) {
+      const result = [];
+      for (let i = 0; i < bars.length; i += groupSize) {
+        const group = bars.slice(i, i + groupSize);
+        const first = group[0], last = group[group.length - 1];
+        result.push({ date: last.date, open: first.open, close: last.close, high: Math.max.apply(null, group.map((b) => b.high)), low: Math.min.apply(null, group.map((b) => b.low)), volume: group.reduce((s, b) => s + b.volume, 0), amount: group.reduce((s, b) => s + b.amount, 0), pct: first.open ? (last.close - first.open) / first.open * 100 : 0 });
+      }
+      return result;
+    }
+
+    function movingAverage(bars, periodLength) {
+      return bars.map((bar, index) => {
+        if (index < periodLength - 1) return null;
+        const slice = bars.slice(index - periodLength + 1, index + 1);
+        return slice.reduce((sum, item) => sum + item.close, 0) / periodLength;
+      });
+    }
+
+    function linePath(points) {
+      let started = false;
+      return points.map((point, index) => {
+        if (point == null) return '';
+        const cmd = started ? 'L' : 'M';
+        started = true;
+        return cmd + point[0].toFixed(2) + ' ' + point[1].toFixed(2);
+      }).join(' ');
+    }
+
+    function chartCommon() {
+      const width = 980, height = 430, left = 14, right = 72, top = 18, priceBottom = 300, volumeTop = 322, volumeBottom = 407;
+      return { width, height, left, right, top, priceBottom, volumeTop, volumeBottom, plotW: width - left - right, priceH: priceBottom - top, volumeH: volumeBottom - volumeTop };
+    }
+
+    function drawIntraday() {
+      const c = chartCommon();
+      const rows = d.trend.slice();
+      const values = rows.map((item) => item.price).concat(rows.map((item) => item.avg));
+      const min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+      const span = Math.max(.01, max - min);
+      const y = (value) => c.top + (1 - (value - min) / span) * c.priceH;
+      const step = c.plotW / Math.max(1, rows.length - 1);
+      const pricePoints = rows.map((row, i) => [c.left + i * step, y(row.price)]);
+      const avgPoints = rows.map((row, i) => [c.left + i * step, y(row.avg)]);
+      const line = linePath(pricePoints);
+      const area = line + ' V' + c.priceBottom + ' H' + c.left + ' Z';
+      const grid = Array.from({length:5}, (_,i) => { const yy=c.top+i*c.priceH/4; const v=max-(max-min)*i/4; return `<line x1="${c.left}" x2="${c.width-c.right}" y1="${yy}" y2="${yy}" stroke="#6985a6" stroke-opacity=".1"/><text x="${c.width-c.right+7}" y="${yy+3}" fill="#52657c" font-size="9">${v.toFixed(2)}</text>`; }).join('');
+      const labels = [0,20,40,60,80].map((p) => { const i=Math.min(rows.length-1,Math.round((rows.length-1)*p/100)); return `<text x="${c.left+i*step}" y="426" fill="#52657c" font-size="9" text-anchor="middle">${rows[i].time}</text>`; }).join('');
+      svg.innerHTML = `<defs><linearGradient id="intradayArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#51d7ff" stop-opacity=".26"/><stop offset="1" stop-color="#51d7ff" stop-opacity="0"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${grid}<line x1="${c.left}" x2="${c.width-c.right}" y1="${y(d.stock.preClose)}" y2="${y(d.stock.preClose)}" stroke="#72859b" stroke-opacity=".45" stroke-dasharray="4 5"/><path d="${area}" fill="url(#intradayArea)"/><path d="${line}" fill="none" stroke="#51d7ff" stroke-width="2" filter="url(#glow)"/><path d="${linePath(avgPoints)}" fill="none" stroke="#f7c96b" stroke-width="1.15" stroke-opacity=".82"/>${labels}<line id="vLine" x1="0" x2="0" y1="${c.top}" y2="${c.volumeBottom}" stroke="#51d7ff" stroke-opacity=".38" stroke-dasharray="3 4" visibility="hidden"/><line id="hLine" x1="${c.left}" x2="${c.width-c.right}" y1="0" y2="0" stroke="#51d7ff" stroke-opacity=".25" stroke-dasharray="3 4" visibility="hidden"/><circle id="hoverDot" r="4" fill="#07101c" stroke="#51d7ff" stroke-width="2" visibility="hidden"/>`;
+      chartState = { type:'intraday', rows, xOfIndex:(i)=>c.left+i*step, yOfIndex:(i)=>y(rows[i].price), c, step };
+    }
+
+    function drawBars() {
+      const c = chartCommon();
+      const source = period === 'day' ? d.klines.slice(-64) : aggregateBars(d.klines, period === 'week' ? 5 : 20).slice(-40);
+      const ma5 = movingAverage(source, 5), ma10 = movingAverage(source, 10), ma20 = movingAverage(source, 20);
+      const allValues = source.flatMap((b, i) => [b.high, b.low, ma5[i], ma10[i], ma20[i]].filter((v) => v != null));
+      const min = Math.min.apply(null, allValues), max = Math.max.apply(null, allValues), span = Math.max(.01, max - min);
+      const y = (v) => c.top + (1 - (v - min) / span) * c.priceH;
+      const step = c.plotW / source.length;
+      const bw = Math.max(2, step * .58);
+      const volMax = Math.max.apply(null, source.map((b) => b.volume));
+      const candles = source.map((bar, i) => {
+        const x = c.left + step * (i + .5), color = bar.close >= bar.open ? '#ff6472' : '#2bd19a';
+        const bodyY = y(Math.max(bar.open, bar.close)), bodyH = Math.max(1, Math.abs(y(bar.open)-y(bar.close)));
+        return `<line x1="${x}" x2="${x}" y1="${y(bar.high)}" y2="${y(bar.low)}" stroke="${color}" stroke-width="1"/><rect x="${x-bw/2}" y="${bodyY}" width="${bw}" height="${bodyH}" fill="${color}" opacity=".82"/><rect x="${x-bw/2}" y="${c.volumeBottom-(bar.volume/volMax)*c.volumeH}" width="${bw}" height="${(bar.volume/volMax)*c.volumeH}" fill="${color}" opacity=".42"/>`;
+      }).join('');
+      const grid = Array.from({length:5}, (_,i) => { const yy=c.top+i*c.priceH/4; const v=max-(max-min)*i/4; return `<line x1="${c.left}" x2="${c.width-c.right}" y1="${yy}" y2="${yy}" stroke="#6985a6" stroke-opacity=".1"/><text x="${c.width-c.right+7}" y="${yy+3}" fill="#52657c" font-size="9">${v.toFixed(2)}</text>`; }).join('');
+      const maPath = (values, color) => `<path d="${linePath(values.map((v,i)=>v==null?null:[c.left+step*(i+.5),y(v)]))}" fill="none" stroke="${color}" stroke-width="1.2" opacity=".88"/>`;
+      const labels = [0,.25,.5,.75,1].map((p) => { const i=Math.min(source.length-1,Math.round((source.length-1)*p)); const x=c.left+step*(i+.5); return `<text x="${x}" y="426" fill="#52657c" font-size="9" text-anchor="middle">${source[i].date.slice(5)}</text>`; }).join('');
+      svg.innerHTML = `${grid}<line x1="${c.left}" x2="${c.width-c.right}" y1="${c.volumeTop}" y2="${c.volumeTop}" stroke="#6985a6" stroke-opacity=".1"/>${candles}${maPath(ma5,'#f7c96b')}${maPath(ma10,'#5d8cff')}${maPath(ma20,'#a476ff')}${labels}<line id="vLine" x1="0" x2="0" y1="${c.top}" y2="${c.volumeBottom}" stroke="#51d7ff" stroke-opacity=".38" stroke-dasharray="3 4" visibility="hidden"/><line id="hLine" x1="${c.left}" x2="${c.width-c.right}" y1="0" y2="0" stroke="#51d7ff" stroke-opacity=".25" stroke-dasharray="3 4" visibility="hidden"/><circle id="hoverDot" r="4" fill="#07101c" stroke="#51d7ff" stroke-width="2" visibility="hidden"/>`;
+      chartState = { type:'bars', rows:source, xOfIndex:(i)=>c.left+step*(i+.5), yOfIndex:(i)=>y(source[i].close), c, step };
+    }
+
+    function renderChart() {
+      if (period === 'intraday') drawIntraday(); else drawBars();
+      tooltip.hidden = true;
+      document.getElementById('chartSourceNote').textContent = '2026-11-27 · ' + ({intraday:'分时 81 个抽样点',day:'最近 64 个交易日',week:'最近 40 周',month:'最近 40 个月'})[period];
+    }
+
+    function showCrosshair(index, clientX, clientY) {
+      if (!chartState || !chartState.rows.length) return;
+      index = Math.max(0, Math.min(chartState.rows.length - 1, index));
+      const row = chartState.rows[index];
+      const x = chartState.xOfIndex(index), y = chartState.yOfIndex(index);
+      const vLine=document.getElementById('vLine'), hLine=document.getElementById('hLine'), dot=document.getElementById('hoverDot');
+      vLine.setAttribute('x1',x); vLine.setAttribute('x2',x); vLine.setAttribute('visibility','visible');
+      hLine.setAttribute('y1',y); hLine.setAttribute('y2',y); hLine.setAttribute('visibility','visible');
+      dot.setAttribute('cx',x); dot.setAttribute('cy',y); dot.setAttribute('visibility','visible');
+      if (chartState.type === 'intraday') {
+        tooltip.innerHTML = `<strong>${row.time}</strong><span>价格 <b>${row.price.toFixed(2)}</b> · 均价 <b>${row.avg.toFixed(2)}</b></span><span>成交量 ${Aurora.formatCompact(row.volume)} · 成交额 ${Aurora.formatAmount(row.amount)}</span>`;
+      } else {
+        tooltip.innerHTML = `<strong>${row.date}</strong><span>开 <b>${row.open.toFixed(2)}</b> 高 <b>${row.high.toFixed(2)}</b></span><span>低 <b>${row.low.toFixed(2)}</b> 收 <b>${row.close.toFixed(2)}</b></span><span class="${Aurora.pctClass(row.pct)}">涨跌 ${Aurora.formatPct(row.pct)} · 换手 ${Aurora.formatPct(row.turnover || 0,2,false)}</span><span>成交额 ${Aurora.formatAmount(row.amount)}</span>`;
+      }
+      const shell = document.querySelector('.price-chart-shell').getBoundingClientRect();
+      const svgRect = svg.getBoundingClientRect();
+      const px = (x / 980) * svgRect.width + (svgRect.left - shell.left);
+      const py = (y / 430) * svgRect.height + (svgRect.top - shell.top);
+      tooltip.style.left = Math.max(4, Math.min(shell.width - 183, px + 12)) + 'px';
+      tooltip.style.top = Math.max(4, Math.min(shell.height - 90, py - 54)) + 'px';
+      tooltip.hidden = false;
+    }
+
+    svg.setAttribute('tabindex','0');
+    svg.addEventListener('pointermove', (event) => {
+      if (!chartState) return;
+      const rect = svg.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width * 980;
+      const count = chartState.rows.length;
+      const index = Math.round((x - chartState.c.left) / chartState.step - (chartState.type === 'bars' ? .5 : 0));
+      showCrosshair(index, event.clientX, event.clientY);
+    });
+    svg.addEventListener('pointerleave', () => { tooltip.hidden=true; ['vLine','hLine','hoverDot'].forEach((id)=>{const el=document.getElementById(id); if(el) el.setAttribute('visibility','hidden');}); });
+    document.querySelectorAll('#periodTabs button').forEach((button) => button.addEventListener('click', () => {
+      document.querySelectorAll('#periodTabs button').forEach((item) => item.classList.remove('active'));
+      button.classList.add('active');
+      period = button.dataset.period;
+      renderChart();
+    }));
+
+    function renderResearchData() {
+      const finance = d.finance;
+      if (finance.length) {
+        const latest = finance[0];
+        setText('finRevenue', Aurora.formatAmount(latest.revenue));
+        setText('finProfit', Aurora.formatAmount(latest.netProfit));
+        setText('finProfitYoy', Aurora.formatPct(latest.profitYoY));
+        setText('finRoe', Aurora.formatPct(latest.roe, 2, false));
+        document.getElementById('financeBody').innerHTML = finance.map((row) => `<tr><td class="left">${row.reportName}<br><small class="subtle">${row.reportDate}</small></td><td>${Number(row.eps || 0).toFixed(2)}</td><td>${Aurora.formatAmount(row.revenue)}</td><td>${Aurora.formatAmount(row.netProfit)}</td><td class="${Aurora.pctClass(row.revenueYoY)}">${Aurora.formatPct(row.revenueYoY)}</td><td class="${Aurora.pctClass(row.profitYoY)}">${Aurora.formatPct(row.profitYoY)}</td><td>${Aurora.formatPct(row.roe, 2, false)}</td><td>${Aurora.formatPct(row.grossMargin, 2, false)}</td><td>${Aurora.formatPct(row.debtRatio, 2, false)}</td></tr>`).join('');
+      }
+      const company = d.company;
+      setText('companyName', company.name || '--');
+      setText('listingDate', company.listingDate || '--');
+      setText('companyWebsite', company.website || '--');
+      setText('employeeCount', company.employees ? company.employees.toLocaleString('zh-CN') : '--');
+      document.getElementById('companyProfile').textContent = company.profile || '暂无公司简介。';
+      document.getElementById('announcementList').innerHTML = d.announcements.map((item) => `<div class="announcement-row"><time>${item.date}</time><a href="https://data.eastmoney.com/notices/detail/${stock.code}/${item.code}.html" target="_blank" rel="noreferrer">${item.title}</a></div>`).join('');
+      const concepts = stock.concepts || d.stock.concepts || [];
+      document.getElementById('conceptCloud').innerHTML = concepts.map((item) => `<span class="tag">${item}</span>`).join('');
+      const board = d.boards.industry.find((item) => item.name === stock.industry) || d.boards.industry.find((item) => item.code === stock.boardCode) || d.boards.industry[0];
+      if (board) {
+        setText('industryName', board.name);
+        const pctEl = document.getElementById('industryPct');
+        pctEl.textContent = Aurora.formatPct(board.pct);
+        pctEl.className = Aurora.pctClass(board.pct);
+        document.getElementById('industryHeatmapLink').href = 'aurora-sector-heatmap.html?type=industry&board=' + board.code;
+        const peers = d.boardMembers[board.code] || d.stocks.filter((item) => item.industry === board.name);
+        setText('peerCount', peers.length + ' 只');
+        document.getElementById('peerList').innerHTML = peers.slice(0, 6).map((item) => `<div class="peer-row"><div><div class="peer-name">${item.name}</div><div class="peer-meta">${item.code}</div></div><div class="${Aurora.pctClass(item.pct)}" style="font:10px var(--mono)">${Aurora.formatPct(item.pct)}</div></div>`).join('') || `<div class="members-empty">成分股 API 已就绪</div>`;
+      }
+    }
+
+    document.querySelectorAll('#researchTabs button').forEach((button) => button.addEventListener('click', () => {
+      document.querySelectorAll('#researchTabs button').forEach((item) => item.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.remove('active'));
+      button.classList.add('active');
+      document.getElementById('tab-' + button.dataset.tab).classList.add('active');
+    }));
+
+    const watchKey = 'aurora-watchlist-v1';
+    const noteKey = 'aurora-note-' + stock.code;
+    function watchedCodes() {
+      try { return JSON.parse(localStorage.getItem(watchKey) || '[]'); } catch { return []; }
+    }
+    function syncWatchButton() {
+      const watched = watchedCodes().some((item) => item.code === stock.code);
+      document.getElementById('watchButton').textContent = watched ? '已加入观察 · 点击移出' : '＋ 加入观察';
+      document.getElementById('watchButton').classList.toggle('secondary', watched);
+    }
+    document.getElementById('watchButton').addEventListener('click', () => {
+      const items = watchedCodes();
+      const exists = items.some((item) => item.code === stock.code);
+      const next = exists ? items.filter((item) => item.code !== stock.code) : items.concat([{ code: stock.code, name: stock.name, price: stock.price, pct: stock.pct }]);
+      localStorage.setItem(watchKey, JSON.stringify(next));
+      syncWatchButton();
+      Aurora.toast(exists ? '已移出观察列表' : '已加入观察列表');
+    });
+    document.getElementById('copyCode').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(stock.code + '.' + exchangeOf(stock.code)); Aurora.toast('已复制股票代码'); }
+      catch { Aurora.toast('股票代码：' + stock.code); }
+    });
+    document.querySelector('[data-action="sync"]').addEventListener('click', () => Aurora.toast('个股日线已同步至 2026-11-27'));
+    document.getElementById('noteEditor').value = localStorage.getItem(noteKey) || '';
+    document.getElementById('saveNote').addEventListener('click', () => {
+      localStorage.setItem(noteKey, document.getElementById('noteEditor').value);
+      Aurora.toast('研究笔记已保存在当前浏览器');
+    });
+
+    initHeader();
+    renderResearchData();
+    syncWatchButton();
+    renderChart();
+  })();
+</script>
+</body>
+</html>

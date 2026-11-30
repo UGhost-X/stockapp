@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>板块热力图 · 星图终端 Aurora</title>
+  <link rel="stylesheet" href="aurora-pages.css">
+  <style>
+    .heatmap-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; }
+    .full-heatmap { min-height: 590px; }
+    .heatmap-controls { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .control-label { color: var(--subtle); font-size: 9.5px; }
+    .sector-side { position: sticky; top: 80px; align-self: start; }
+    .sector-side .card-body { padding: 15px; }
+    .selected-board-summary { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(5,12,22,.36); }
+    .selected-board-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .selected-board-name { font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
+    .selected-board-code { margin-top: 4px; color: var(--subtle); font: 9.5px var(--mono); }
+    .selected-board-change { font: 600 22px var(--mono); }
+    .board-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 13px; }
+    .board-metric { padding: 8px 9px; border-radius: 8px; background: rgba(255,255,255,.025); }
+    .board-metric span { display: block; color: var(--subtle); font-size: 9px; }
+    .board-metric b { display: block; margin-top: 4px; color: #c8d8e8; font: 500 10.5px var(--mono); }
+    .constituent-title { display: flex; align-items: center; justify-content: space-between; margin: 16px 1px 7px; color: #b9c9da; font-size: 11px; }
+    .constituent-title span { color: var(--subtle); font: 9px var(--mono); }
+    .constituent-list { display: grid; gap: 2px; }
+    .constituent-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 6px; border: 0; border-bottom: 1px solid rgba(145,176,218,.065); border-radius: 7px; color: inherit; background: transparent; text-align: left; cursor: pointer; }
+    .constituent-row:hover { background: rgba(81,215,255,.04); }
+    .constituent-name { color: #c7d5e4; font-size: 10.5px; }
+    .constituent-code { margin-top: 2px; color: #506177; font: 9px var(--mono); }
+    .constituent-amount { color: #71849a; font: 9px var(--mono); }
+    .constituent-pct { min-width: 45px; text-align: right; font: 9.5px var(--mono); }
+    .members-empty { padding: 28px 10px; text-align: center; color: var(--subtle); font-size: 10px; line-height: 1.7; }
+    .board-rank-card { margin-top: 14px; }
+    .board-rank-toolbar { display: flex; align-items: center; gap: 8px; }
+    .board-rank-search { height: 30px; width: 180px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: rgba(7,13,23,.55); font-size: 10px; }
+    .board-rank-table td:first-child { width: 38px; color: #53657b; }
+    .mini-bar { height: 2px; border-radius: 2px; background: currentColor; opacity: .55; }
+    @media (max-width: 1080px) { .heatmap-layout { grid-template-columns: 1fr; } .sector-side { position: static; } }
+    @media (max-width: 620px) { .full-heatmap { min-height: 440px; } .board-rank-search { width: 100%; } }
+  </style>
+</head>
+<body data-page="heatmap">
+<div class="page-shell">
+  <aside class="rail">
+    <a class="brand-mark" href="index.html" aria-label="返回原型目录"></a>
+    <nav class="rail-nav" aria-label="主导航">
+      <a class="rail-link" data-page="overview" data-label="市场总览" href="aurora-terminal.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+      <a class="rail-link" data-page="market" data-label="行情中心" href="aurora-market-center.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg></a>
+      <a class="rail-link" data-page="heatmap" data-label="板块热力图" href="aurora-sector-heatmap.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="12" rx="1"/><rect x="13" y="3" width="8" height="7" rx="1"/><rect x="13" y="12" width="4" height="9" rx="1"/><rect x="19" y="12" width="2" height="9" rx="1"/><rect x="3" y="17" width="8" height="4" rx="1"/></svg></a>
+      <a class="rail-link" data-page="research" data-label="个股研究" href="aurora-stock-research.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 18V6m0 9 5-5 4 3 5-7"/><circle cx="19" cy="6" r="1.8"/></svg></a>
+      <a class="rail-link" data-page="ops" data-label="同步任务" href="aurora-terminal.html#data-pulse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 7h-7m7 5h-7m7 5h-7M4 7h5m-5 5h5m-5 5h5"/><circle cx="4" cy="7" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="17" r="1"/></svg></a>
+    </nav>
+    <div class="rail-bottom"><i class="data-dot" title="行情服务正常"></i><div class="rail-avatar">SL</div></div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumbs"><a href="aurora-market-center.html">行情中心</a><span>/</span><b>板块热力图</b></div>
+      <label class="global-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="globalSearch" type="search" placeholder="搜索股票、板块或代码" aria-label="全局搜索"><span class="hotkey">Ctrl K</span></label>
+      <div class="top-meta"><span class="market-chip"><i></i> 已收盘</span><span class="source-chip">2026-11-27 · Eastmoney</span><button class="top-action" type="button" data-action="refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M18.4 9A7 7 0 0 0 6.1 6.3L4 9m16 6-2.1 2.7A7 7 0 0 1 5.6 15"/></svg><span>刷新</span></button></div>
+    </header>
+
+    <main class="page-content">
+      <section class="page-heading">
+        <div><div class="eyebrow">Sector Heatmap / Market Structure</div><h1>板块热力图</h1><p>以市值面积与涨跌颜色观察市场结构。支持行业、概念和地域板块切换。</p></div>
+        <div class="heading-actions"><span class="tag cyan" id="boardCountTag">-- 个板块</span><span class="tag gold">收盘快照</span></div>
+      </section>
+
+      <section class="stat-strip">
+        <div class="stat-box"><div class="icon up"><span style="font-size:13px">↑</span></div><div><div class="stat-label">上涨板块</div><div class="stat-value up-text" id="upBoards">--</div></div><span class="stat-note">按当前分类</span></div>
+        <div class="stat-box"><div class="icon down"><span style="font-size:13px">↓</span></div><div><div class="stat-label">下跌板块</div><div class="stat-value down-text" id="downBoards">--</div></div><span class="stat-note">按当前分类</span></div>
+        <div class="stat-box"><div class="icon gold"><span style="font-size:12px">◆</span></div><div><div class="stat-label">领涨板块</div><div class="stat-value" id="leaderBoard">--</div></div><span class="stat-note" id="leaderPct">--</span></div>
+        <div class="stat-box"><div class="icon"><span style="font-size:12px">▦</span></div><div><div class="stat-label">板块覆盖市值</div><div class="stat-value" id="totalBoardCap">--</div></div><span class="stat-note">抽样板块合计</span></div>
+      </section>
+
+      <section class="heatmap-layout">
+        <article class="card">
+          <div class="card-head"><div><div class="card-title"><i></i> 全市场板块地图</div><div class="card-sub" id="heatmapSub">行业板块 · 面积按总市值</div></div><div class="heatmap-controls"><div class="segmented" id="typeTabs"><button class="active" data-type="industry">行业</button><button data-type="concept">概念</button><button data-type="region">地域</button></div><span class="control-label">面积</span><div class="segmented" id="sizeTabs"><button class="active" data-size="marketCap">市值</button><button data-size="turnover">换手</button></div><div class="heat-legend"><span>-5%</span><i class="legend-scale"></i><span>+5%</span></div></div></div>
+          <div class="card-body"><div class="treemap heatmap-canvas full" id="fullHeatmap"></div></div>
+        </article>
+
+        <aside class="card sector-side">
+          <div class="card-head"><div><div class="card-title"><i></i> 板块详情</div><div class="card-sub">领涨与核心成分</div></div><span class="tag" id="sideTypeTag">行业</span></div>
+          <div class="card-body">
+            <div id="selectedBoard"></div>
+            <div class="constituent-title">成交额前列成分<span id="memberCount">--</span></div>
+            <div class="constituent-list" id="constituentList"></div>
+            <a class="btn secondary" id="openMarket" style="width:100%;margin-top:12px" href="aurora-market-center.html">在行情中心查看</a>
+          </div>
+        </aside>
+      </section>
+
+      <section class="card board-rank-card">
+        <div class="card-head"><div><div class="card-title"><i></i> 板块排行</div><div class="card-sub">点击任意板块切换上方热力图详情</div></div><div class="board-rank-toolbar"><input class="board-rank-search" id="boardSearch" type="search" placeholder="搜索板块"><span class="tag" id="rankTypeTag">行业</span></div></div>
+        <div class="table-wrap"><table class="data-table board-rank-table"><thead><tr><th>#</th><th class="left">板块</th><th>涨跌幅</th><th>换手</th><th>上涨</th><th>下跌</th><th class="left">领涨股</th><th>总市值</th></tr></thead><tbody id="boardRankBody"></tbody></table></div>
+        <div class="table-footer"><span id="boardRankCount">--</span><span>原型展示涨幅前 24 个板块</span></div>
+      </section>
+
+      <div class="source-note"><span>ⓘ</span><span>板块列表接口：<code>push2.eastmoney.com/api/qt/clist/get?fs=m:90+t:2/3/1</code>；成分股接口：<code>fs=b:BKxxxx</code>。正式系统建议新增 sectors、sector_members、sector_snapshots 三张表。</span></div>
+    </main>
+  </div>
+</div>
+<script src="data/aurora-phase2-data.js"></script>
+<script src="aurora-pages.js"></script>
+<script>
+  (function () {
+    const d = Aurora.data;
+    const params = new URLSearchParams(location.search);
+    const typeLabels = { industry: '行业', concept: '概念', region: '地域' };
+    let type = ['industry','concept','region'].includes(params.get('type')) ? params.get('type') : 'industry';
+    let sizeBy = 'marketCap';
+    let selected = null;
+    const heatmapEl = document.getElementById('fullHeatmap');
+    const rankBody = document.getElementById('boardRankBody');
+    const boardSearch = document.getElementById('boardSearch');
+
+    function cleanBoards(currentType) {
+      let rows = (d.boards[currentType] || []).slice();
+      if (currentType === 'industry') rows = rows.filter((board) => !/[ⅡⅢ]$/.test(board.name));
+      return rows;
+    }
+
+    function visibleBoards() {
+      return cleanBoards(type).slice().sort((a, b) => b.marketCap - a.marketCap).slice(0, 42);
+    }
+
+    function findInitial() {
+      const target = params.get('board');
+      const all = cleanBoards(type);
+      return all.find((item) => item.code === target) || all.slice().sort((a, b) => b.pct - a.pct)[0] || all[0];
+    }
+
+    function renderStats() {
+      const rows = cleanBoards(type);
+      const up = rows.filter((item) => item.pct > 0).length;
+      const down = rows.filter((item) => item.pct < 0).length;
+      const leader = rows.slice().sort((a, b) => b.pct - a.pct)[0];
+      const totalCap = rows.reduce((sum, item) => sum + Number(item.marketCap || 0), 0);
+      document.getElementById('boardCountTag').textContent = rows.length + ' 个板块';
+      document.getElementById('upBoards').textContent = up;
+      document.getElementById('downBoards').textContent = down;
+      document.getElementById('leaderBoard').textContent = leader ? leader.name : '--';
+      document.getElementById('leaderPct').textContent = leader ? Aurora.formatPct(leader.pct) : '--';
+      document.getElementById('totalBoardCap').textContent = Aurora.formatAmount(totalCap);
+      document.getElementById('rankTypeTag').textContent = typeLabels[type];
+      document.getElementById('sideTypeTag').textContent = typeLabels[type];
+      document.getElementById('heatmapSub').textContent = typeLabels[type] + '板块 · 面积按' + (sizeBy === 'marketCap' ? '总市值' : '换手率');
+    }
+
+    function renderHeatmap() {
+      Aurora.renderTreemap(heatmapEl, visibleBoards(), { sizeBy: sizeBy, selectedCode: selected && selected.code, onSelect: selectBoard });
+    }
+
+    function selectBoard(board) {
+      if (!board) return;
+      selected = board;
+      renderSelected();
+      renderHeatmap();
+      document.querySelectorAll('#boardRankBody tr').forEach((row) => row.classList.toggle('selected', row.dataset.code === board.code));
+    }
+
+    function memberRows(board) {
+      if (d.boardMembers[board.code]) return d.boardMembers[board.code];
+      const name = board.name.replace(/[ⅡⅢ]$/, '');
+      return d.stocks.filter((stock) => stock.industry === name || stock.industry.includes(name) || name.includes(stock.industry)).slice(0, 7);
+    }
+
+    function renderSelected() {
+      if (!selected) return;
+      const root = document.getElementById('selectedBoard');
+      root.innerHTML = `<div class="selected-board-summary"><div class="selected-board-top"><div><div class="selected-board-name">${selected.name}</div><div class="selected-board-code">${selected.code} · ${selected.up + selected.down} 只成分股</div></div><div class="selected-board-change ${Aurora.pctClass(selected.pct)}">${Aurora.formatPct(selected.pct)}</div></div><div class="board-metrics"><div class="board-metric"><span>总市值</span><b>${Aurora.formatAmount(selected.marketCap)}</b></div><div class="board-metric"><span>换手率</span><b>${Aurora.formatPct(selected.turnover, 2, false)}</b></div><div class="board-metric"><span>上涨 / 下跌</span><b><i class="up-text">${selected.up}</i> / <i class="down-text">${selected.down}</i></b></div><div class="board-metric"><span>领涨股</span><b>${selected.leader}</b></div></div></div>`;
+      const members = memberRows(selected);
+      document.getElementById('memberCount').textContent = members.length ? members.length + ' 只' : 'API 已就绪';
+      const list = document.getElementById('constituentList');
+      if (!members.length) {
+        list.innerHTML = `<div class="members-empty">该板块的成分股未缓存到当前原型样本。<br>正式版将通过 <code>fs=b:${selected.code}</code> 实时查询。</div>`;
+      } else {
+        list.innerHTML = members.slice(0, 7).map((stock) => `<button class="constituent-row" type="button" data-code="${stock.code}"><span><span class="constituent-name">${stock.name}</span><span class="constituent-code">${stock.code}.${stock.code.startsWith('6') ? 'SH' : 'SZ'}</span></span><span class="constituent-amount">${Aurora.formatAmount(stock.amount)}</span><span class="constituent-pct ${Aurora.pctClass(stock.pct)}">${Aurora.formatPct(stock.pct)}</span></button>`).join('');
+        list.querySelectorAll('.constituent-row').forEach((row) => row.addEventListener('click', () => { location.href = 'aurora-stock-research.html?code=' + row.dataset.code; }));
+      }
+      document.getElementById('openMarket').href = 'aurora-market-center.html?board=' + selected.code;
+    }
+
+    function renderRank() {
+      const query = boardSearch.value.trim().toLowerCase();
+      const rows = cleanBoards(type).filter((board) => !query || board.name.toLowerCase().includes(query) || board.code.toLowerCase().includes(query)).sort((a, b) => b.pct - a.pct);
+      const visibleRows = rows.slice(0, 24);
+      document.getElementById('boardRankCount').textContent = `匹配 ${rows.length} 个板块`;
+      rankBody.innerHTML = visibleRows.map((board, index) => `<tr data-code="${board.code}"><td>${String(index + 1).padStart(2, '0')}</td><td class="left"><div class="stock-name-cell"><span class="stock-badge">${board.name.slice(0, 1)}</span><span><b>${board.name}</b><small>${board.code}</small></span></div></td><td class="${Aurora.pctClass(board.pct)}">${Aurora.formatPct(board.pct)}</td><td>${Aurora.formatPct(board.turnover, 2, false)}</td><td class="up-text">${board.up}</td><td class="down-text">${board.down}</td><td class="left">${board.leader} <span class="${Aurora.pctClass(board.leaderPct)}">${Aurora.formatPct(board.leaderPct)}</span></td><td>${Aurora.formatAmount(board.marketCap)}</td></tr>`).join('');
+      rankBody.querySelectorAll('tr').forEach((row) => row.addEventListener('click', () => {
+        const board = visibleRows.find((item) => item.code === row.dataset.code);
+        selectBoard(board);
+        document.querySelector('.sector-side').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }));
+    }
+
+    document.querySelectorAll('#typeTabs button').forEach((button) => {
+      button.classList.toggle('active', button.dataset.type === type);
+      button.addEventListener('click', () => {
+        document.querySelectorAll('#typeTabs button').forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        type = button.dataset.type;
+        selected = findInitial();
+        renderStats(); renderHeatmap(); renderSelected(); renderRank();
+      });
+    });
+    document.querySelectorAll('#sizeTabs button').forEach((button) => button.addEventListener('click', () => {
+      document.querySelectorAll('#sizeTabs button').forEach((item) => item.classList.remove('active'));
+      button.classList.add('active');
+      sizeBy = button.dataset.size;
+      renderStats(); renderHeatmap();
+    }));
+    boardSearch.addEventListener('input', renderRank);
+    document.querySelector('[data-action="refresh"]').addEventListener('click', () => Aurora.toast('板块热度已刷新：2026-11-27 收盘'));
+
+    selected = findInitial();
+    renderStats();
+    renderHeatmap();
+    renderSelected();
+    renderRank();
+  })();
+</script>
+</body>
+</html>

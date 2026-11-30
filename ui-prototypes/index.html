@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>行情工作台重构 · 三套 UI 方向</title>
+  <style>
+    :root {
+      --bg: #f4f2ed; --card: #fffdf9; --ink: #17191c; --ink-soft: #484b50;
+      --muted: #81858b; --line: #ddd9d0; --line-strong: #c9c3b8;
+      --accent: #3d55d9; --accent-soft: #e9ecfb; --red: #c74938;
+      --green: #27755e; --sans: "Microsoft YaHei", "微软雅黑", sans-serif;
+      --serif: "Microsoft YaHei", "微软雅黑", sans-serif;
+      --mono: "Microsoft YaHei", "微软雅黑", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); font-family: var(--sans); background: var(--bg); }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; }
+    .top-rule { height: 4px; background: var(--ink); }
+    .nav { max-width: 1440px; height: 78px; margin: 0 auto; padding: 0 44px; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+    .nav-brand { display: flex; align-items: center; gap: 12px; }
+    .nav-mark { width: 34px; height: 34px; border: 1px solid var(--ink); display: grid; place-items: center; font: 15px var(--mono); }
+    .nav-title { font-size: 12px; font-weight: 650; letter-spacing: .06em; }
+    .nav-sub { margin-top: 3px; color: var(--muted); font: 8px var(--mono); letter-spacing: .13em; }
+    .nav-links { margin-left: auto; display: flex; gap: 28px; color: var(--muted); font-size: 11px; }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-links a:last-child { color: var(--accent); }
+    .hero { max-width: 1440px; margin: 0 auto; padding: 70px 44px 50px; position: relative; overflow: hidden; }
+    .hero::after { content: "A / B / C"; position: absolute; right: 43px; top: 48px; color: rgba(23,25,28,.035); font: 700 154px var(--mono); letter-spacing: -.1em; pointer-events: none; }
+    .eyebrow { display: flex; align-items: center; gap: 12px; color: var(--accent); font: 9px var(--mono); letter-spacing: .18em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 27px; height: 1px; background: var(--accent); }
+    .hero h1 { max-width: 920px; margin: 18px 0 17px; font: 700 clamp(48px, 6vw, 82px)/1.04 var(--serif); letter-spacing: -.06em; position: relative; z-index: 1; }
+    .hero h1 span { color: var(--accent); }
+    .hero-copy { max-width: 760px; margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.9; }
+    .hero-actions { display: flex; gap: 10px; margin-top: 27px; }
+    .btn { height: 40px; padding: 0 16px; border-radius: 3px; display: inline-flex; align-items: center; gap: 8px; font-size: 10px; cursor: pointer; }
+    .btn-dark { color: #fff; background: var(--ink); border: 1px solid var(--ink); }
+    .btn-outline { color: var(--ink-soft); background: transparent; border: 1px solid var(--line-strong); }
+    .hero-meta { display: flex; gap: 31px; margin-top: 45px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .hero-meta div span { display: block; color: var(--muted); font-size: 8px; }
+    .hero-meta div b { display: block; margin-top: 5px; font: 500 10px var(--mono); }
+    .section { max-width: 1440px; margin: 0 auto; padding: 0 44px 60px; }
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 25px; margin-bottom: 24px; }
+    .section-index { color: var(--accent); font: 9px var(--mono); letter-spacing: .14em; }
+    .section-head h2 { margin: 8px 0 0; font: 650 28px var(--serif); letter-spacing: -.03em; }
+    .section-head p { max-width: 420px; margin: 0; color: var(--muted); font-size: 10px; line-height: 1.7; text-align: right; }
+    .prototype-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .proto { background: var(--card); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; display: flex; flex-direction: column; transition: transform .22s ease, box-shadow .22s ease; }
+    .proto:hover { transform: translateY(-4px); box-shadow: 0 22px 50px rgba(42,38,28,.1); }
+    .preview { height: 290px; overflow: hidden; position: relative; background: #ddd; border-bottom: 1px solid var(--line); }
+    .preview img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; transition: transform .4s ease; }
+    .proto:hover .preview img { transform: scale(1.015); }
+    .preview-label { position: absolute; left: 13px; top: 13px; padding: 6px 9px; border-radius: 4px; backdrop-filter: blur(10px); font: 8px var(--mono); letter-spacing: .1em; }
+    .preview-label.dark { color: #e8f9ff; background: rgba(8,13,22,.7); border: 1px solid rgba(255,255,255,.15); }
+    .preview-label.light { color: #423d34; background: rgba(251,248,241,.8); border: 1px solid rgba(90,76,55,.16); }
+    .preview-label.blue { color: #233269; background: rgba(244,248,255,.82); border: 1px solid rgba(49,87,213,.15); }
+    .proto-body { padding: 20px 20px 18px; display: flex; flex-direction: column; flex: 1; }
+    .proto-kicker { color: var(--muted); font: 8px var(--mono); letter-spacing: .14em; }
+    .proto-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 7px; }
+    .proto h3 { margin: 0; font: 650 22px var(--serif); }
+    .proto-code { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); border: 1px solid var(--line); font: 8px var(--mono); }
+    .proto-desc { min-height: 52px; margin: 11px 0 14px; color: var(--ink-soft); font-size: 10px; line-height: 1.75; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag { padding: 4px 7px; border-radius: 3px; background: #f1efe9; color: #6e716f; font-size: 8px; }
+    .proto-foot { margin-top: auto; padding-top: 19px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+    .palette { display: flex; }
+    .palette i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--card); margin-left: -3px; }
+    .palette i:first-child { margin-left: 0; }
+    .open-link { display: flex; align-items: center; gap: 7px; color: var(--accent); font-size: 9px; font-weight: 600; }
+    .open-link::after { content: "↗"; font-size: 11px; }
+    .note-band { margin-top: 18px; padding: 18px 20px; border: 1px solid var(--line); background: rgba(255,253,249,.55); display: flex; align-items: center; gap: 20px; }
+    .note-band strong { color: var(--red); font: 600 12px var(--serif); white-space: nowrap; }
+    .note-band p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
+    .compare { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+    .compare-row { display: grid; grid-template-columns: 180px repeat(3, 1fr); border-bottom: 1px solid var(--line); }
+    .compare-row:last-child { border-bottom: 0; }
+    .compare-cell { min-height: 64px; padding: 15px 18px; border-right: 1px solid var(--line); display: flex; align-items: center; font-size: 10px; line-height: 1.6; }
+    .compare-cell:last-child { border-right: 0; }
+    .compare-head { background: rgba(255,255,255,.38); }
+    .compare-head .compare-cell { min-height: 76px; font-size: 10px; }
+    .compare-label { color: var(--muted); font-weight: 500; }
+    .compare-head .compare-label { color: var(--ink); }
+    .compare-cell b { display: block; font-size: 10px; }
+    .compare-cell span { display: block; margin-top: 3px; color: var(--muted); font-size: 8px; }
+    .score { color: var(--accent); font: 11px var(--mono); margin-right: 6px; }
+    .recommend { display: grid; grid-template-columns: .78fr 1.22fr; border: 1px solid var(--ink); background: var(--card); }
+    .recommend-main { padding: 30px; background: var(--ink); color: #f7f4ed; }
+    .recommend-main .section-index { color: #aeb9ff; }
+    .recommend-main h3 { margin: 12px 0 10px; font: 650 26px var(--serif); }
+    .recommend-main p { margin: 0; color: #aaa9a5; font-size: 10px; line-height: 1.8; }
+    .recommend-choice { margin-top: 24px; display: flex; align-items: center; gap: 12px; padding-top: 17px; border-top: 1px solid rgba(255,255,255,.15); }
+    .recommend-choice b { font: 500 36px var(--mono); color: #aeb9ff; }
+    .recommend-choice span { color: #b9b7b1; font-size: 9px; line-height: 1.6; }
+    .recommend-list { display: grid; grid-template-columns: 1fr 1fr; }
+    .recommend-item { padding: 24px 25px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .recommend-item:nth-child(even) { border-right: 0; }
+    .recommend-item:nth-last-child(-n+2) { border-bottom: 0; }
+    .recommend-item span { color: var(--accent); font: 8px var(--mono); letter-spacing: .1em; }
+    .recommend-item h4 { margin: 8px 0 6px; font-size: 12px; }
+    .recommend-item p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.7; }
+    .architecture { display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; margin-top: 18px; }
+    .arch-card { border: 1px solid var(--line); padding: 23px 24px; background: rgba(255,253,249,.6); }
+    .arch-card h3 { margin: 8px 0 14px; font: 600 18px var(--serif); }
+    .arch-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 17px; }
+    .arch-node { padding: 8px 10px; border: 1px solid var(--line-strong); background: var(--card); font: 8px var(--mono); }
+    .arch-arrow { color: var(--muted); font-size: 10px; }
+    .arch-card p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.75; }
+    .arch-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .arch-list li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; color: var(--ink-soft); font-size: 9px; line-height: 1.6; }
+    .arch-list span { color: var(--accent); font: 8px var(--mono); }
+    .footer { max-width: 1440px; margin: 0 auto; padding: 25px 44px 42px; display: flex; justify-content: space-between; border-top: 1px solid var(--line); color: var(--muted); font: 8px var(--mono); }
+    @media (max-width: 1100px) {
+      .nav, .hero, .section, .footer { padding-left: 26px; padding-right: 26px; }
+      .preview { height: 235px; }
+      .proto-desc { min-height: 68px; }
+    }
+    /* Typography readability pass */
+    body { text-rendering: optimizeLegibility; font-kerning: normal; -webkit-font-smoothing: antialiased; }
+    .nav-title { font-size: 13px; }
+    .nav-sub { font-size: 10px; }
+    .nav-links { font-size: 12px; }
+    .eyebrow { font-size: 10px; }
+    .hero-copy { font-size: 14px; line-height: 1.85; }
+    .btn { font-size: 11px; }
+    .hero-meta div span { font-size: 10px; }
+    .hero-meta div b { font-size: 11px; }
+    .section-index { font-size: 10px; }
+    .section-head p { font-size: 11.5px; }
+    .preview-label { font-size: 9px; }
+    .proto-kicker { font-size: 9.5px; }
+    .proto-desc { min-height: 64px; font-size: 11.5px; line-height: 1.75; }
+    .tag { padding: 5px 8px; font-size: 9.5px; }
+    .open-link { font-size: 10.5px; }
+    .note-band strong { font-size: 13px; }
+    .note-band p { font-size: 11.5px; }
+    .compare-cell { font-size: 11.5px; }
+    .compare-head .compare-cell { font-size: 11px; }
+    .compare-cell b { font-size: 11.5px; }
+    .compare-cell span { font-size: 9.5px; }
+    .score { font-size: 12px; }
+    .recommend-main p { font-size: 12px; }
+    .recommend-choice span { font-size: 10.5px; }
+    .recommend-item span { font-size: 9.5px; }
+    .recommend-item h4 { font-size: 13px; }
+    .recommend-item p { font-size: 11px; }
+    .arch-node { font-size: 9.5px; }
+    .arch-card p { font-size: 11px; }
+    .arch-list li { font-size: 10.5px; }
+    .footer { font-size: 9.5px; }
+  /* Global scrollbar language */
+    * { scrollbar-width: thin; scrollbar-color: rgba(96,81,61,.30) rgba(235,228,215,.88); }
+    *::-webkit-scrollbar { width: 10px; height: 10px; }
+    *::-webkit-scrollbar-track { background: rgba(235,228,215,.88); }
+    *::-webkit-scrollbar-thumb { border: 2px solid rgba(235,228,215,.88); border-radius: 999px; background: rgba(96,81,61,.34); background-clip: padding-box; }
+    *::-webkit-scrollbar-thumb:hover { background: rgba(96,81,61,.55); background-clip: padding-box; }
+  </style>
+</head>
+<body>
+<div class="top-rule"></div>
+<nav class="nav">
+  <a class="nav-brand" href="#"><div class="nav-mark">S</div><div><div class="nav-title">STOCKAPP / UI DIRECTIONS</div><div class="nav-sub">FULL-STACK REBUILD · 2026.11</div></div></a>
+  <div class="nav-links"><a href="#prototypes">三套方向</a><a href="#aurora-pages">Aurora 深化</a><a href="#compare">设计对比</a><a href="#architecture">实施约束</a><a href="../docs/eastmoney-api-notes.md">接口调研 ↗</a></div>
+</nav>
+<header class="hero">
+  <div class="eyebrow">Design Review / 行情工作台重构</div>
+  <h1>方向已定，<br><span>开始深化页面。</span></h1>
+  <p class="hero-copy">Aurora 已作为正式改造方向。当前进入页面深化阶段：行情中心、板块热力图和个股研究都使用独立页面，不再用侧边抽屉承载核心功能。</p>
+  <div class="hero-actions"><a class="btn btn-dark" href="#aurora-pages">查看深化页面 <span>↓</span></a><a class="btn btn-outline" href="../docs/eastmoney-api-notes.md">查看东方财富接口调研 <span>↗</span></a></div>
+  <div class="hero-meta"><div><span>PROTOTYPES</span><b>03 DIRECTIONS</b></div><div><span>CORE PAGES</span><b>OVERVIEW / MARKET / STOCK / OPS</b></div><div><span>DATA SAMPLE</span><b>2026-11-27 CLOSE</b></div><div><span>DATA STACK</span><b>EXPRESS + SQLITE</b></div></div>
+</header>
+<main>
+  <section class="section" id="prototypes">
+    <div class="section-head"><div><div class="section-index">01 / VISUAL DIRECTIONS</div><h2>选择你的主视觉</h2></div><p>每套原型都可以直接打开操作：切换榜单、搜索股票、查看图表和触发演示按钮。数据为 2026-11-27 收盘快照。</p></div>
+    <div class="prototype-grid">
+      <article class="proto">
+        <a class="preview" href="aurora-terminal.html"><img src="screenshots/aurora.png" alt="极光终端界面预览"><span class="preview-label dark">DIRECTION A · DARK TERMINAL</span></a>
+        <div class="proto-body"><div class="proto-kicker">PROFESSIONAL / HIGH DENSITY</div><div class="proto-title-row"><h3>极光终端</h3><span class="proto-code">A</span></div><p class="proto-desc">深色多面板布局，强调数据密度与扫描效率。适合高频看盘、熟悉行情软件的专业用户。</p><div class="tags"><span class="tag">专业终端</span><span class="tag">高信息密度</span><span class="tag">低光环境</span></div><div class="proto-foot"><div class="palette"><i style="background:#070b13"></i><i style="background:#51d7ff"></i><i style="background:#ff6472"></i><i style="background:#2bd19a"></i></div><a class="open-link" href="aurora-terminal.html">打开原型</a></div></div>
+      </article>
+      <article class="proto">
+        <a class="preview" href="paper-research.html"><img src="screenshots/paper.png" alt="晨汐研究界面预览"><span class="preview-label light">DIRECTION B · EDITORIAL RESEARCH</span></a>
+        <div class="proto-body"><div class="proto-kicker">EDITORIAL / READING FIRST</div><div class="proto-title-row"><h3>晨汐研究</h3><span class="proto-code">B</span></div><p class="proto-desc">暖白纸张与宋体标题，先讲结论再给数据。适合每日复盘、研究笔记与低频决策场景。</p><div class="tags"><span class="tag">研究阅读</span><span class="tag">编辑感</span><span class="tag">低认知负担</span></div><div class="proto-foot"><div class="palette"><i style="background:#f4f0e7"></i><i style="background:#171714"></i><i style="background:#c84332"></i><i style="background:#25765e"></i></div><a class="open-link" href="paper-research.html">打开原型</a></div></div>
+      </article>
+      <article class="proto">
+        <a class="preview" href="pulse-dashboard.html"><img src="screenshots/pulse.png" alt="跃迁面板界面预览"><span class="preview-label blue">DIRECTION C · DATA DASHBOARD</span></a>
+        <div class="proto-body"><div class="proto-kicker">FRIENDLY / VISUAL FIRST</div><div class="proto-title-row"><h3>跃迁面板</h3><span class="proto-code">C</span></div><p class="proto-desc">明快蓝色、圆角卡片与强可视化，强调第一眼理解。适合日常快速查看和轻量投资决策。</p><div class="tags"><span class="tag">现代驾驶舱</span><span class="tag">强可视化</span><span class="tag">友好易读</span></div><div class="proto-foot"><div class="palette"><i style="background:#eef3fb"></i><i style="background:#3157d5"></i><i style="background:#7a65ed"></i><i style="background:#35bedf"></i></div><a class="open-link" href="pulse-dashboard.html">打开原型</a></div></div>
+      </article>
+    </div>
+    <div class="note-band"><strong>选择建议</strong><p>如果你更看重“快速扫描大量行情”，优先看 A；如果产品核心是“每天读懂市场”，优先看 B；如果希望降低使用门槛、突出视觉冲击，优先看 C。也可以选一套作为主视觉，再吸收其他方案中的局部组件。</p></div>
+  </section>
+  <section class="section" id="aurora-pages">
+    <div class="section-head"><div><div class="section-index">02 / AURORA DEEP DIVE</div><h2>Aurora 独立页面</h2></div><p>行情中心、板块热力图和个股研究拆为独立页面。所有核心功能不再通过侧边抽屉承载。</p></div>
+    <div class="prototype-grid">
+      <article class="proto">
+        <a class="preview" href="aurora-market-center.html"><img src="screenshots/phase2-market-center.png" alt="Aurora 行情中心预览"><span class="preview-label dark">PAGE 01 · MARKET CENTER</span></a>
+        <div class="proto-body"><div class="proto-kicker">UNIVERSE / FILTER / SECTOR FOCUS</div><div class="proto-title-row"><h3>行情中心</h3><span class="proto-code">M</span></div><p class="proto-desc">全市场股票列表、板块热力图、沪深厚过滤、板块聚焦和独立个股跳转。</p><div class="tags"><span class="tag">独立页面</span><span class="tag">行业热力图</span><span class="tag">排序分页</span></div><div class="proto-foot"><div class="palette"><i style="background:#070b13"></i><i style="background:#ff6472"></i><i style="background:#2bd19a"></i><i style="background:#51d7ff"></i></div><a class="open-link" href="aurora-market-center.html">打开原型</a></div></div>
+      </article>
+      <article class="proto">
+        <a class="preview" href="aurora-sector-heatmap.html"><img src="screenshots/phase2-sector-heatmap.png" alt="Aurora 板块热力图预览"><span class="preview-label dark">PAGE 02 · SECTOR HEATMAP</span></a>
+        <div class="proto-body"><div class="proto-kicker">TREEMAP / INDUSTRY / CONCEPT</div><div class="proto-title-row"><h3>板块热力图</h3><span class="proto-code">H</span></div><p class="proto-desc">行业、概念和地域板块 Treemap，按市值与换手切换面积，点击查看成分股。</p><div class="tags"><span class="tag">Treemap</span><span class="tag">板块成分</span><span class="tag">资金与领涨</span></div><div class="proto-foot"><div class="palette"><i style="background:#070b13"></i><i style="background:#e23c52"></i><i style="background:#2bbf8d"></i><i style="background:#1d3b57"></i></div><a class="open-link" href="aurora-sector-heatmap.html">打开原型</a></div></div>
+      </article>
+      <article class="proto">
+        <a class="preview" href="aurora-stock-research.html"><img src="screenshots/phase2-stock-research.png" alt="Aurora 个股研究页预览"><span class="preview-label dark">PAGE 03 · STOCK RESEARCH</span></a>
+        <div class="proto-body"><div class="proto-kicker">QUOTE / KLINE / FINANCE / NOTES</div><div class="proto-title-row"><h3>个股研究</h3><span class="proto-code">S</span></div><p class="proto-desc">独立个股页，包含分时与日周月 K、MA、成交量、资金估值、财务、公告和本地笔记。</p><div class="tags"><span class="tag">独立详情页</span><span class="tag">OHLC</span><span class="tag">研究笔记</span></div><div class="proto-foot"><div class="palette"><i style="background:#070b13"></i><i style="background:#f7c96b"></i><i style="background:#5d8cff"></i><i style="background:#a476ff"></i></div><a class="open-link" href="aurora-stock-research.html">打开原型</a></div></div>
+      </article>
+    </div>
+    <div class="note-band"><strong>数据约束</strong><p>数据继续使用 Express + SQLite。新增板块、成分股、分时、财务和公告数据时，应在现有服务中增加表与同步任务，不引入 PostgreSQL 或独立 Drizzle 数据层。</p></div>
+  </section>
+  <section class="section" id="compare">
+    <div class="section-head"><div><div class="section-index">03 / DESIGN COMPARISON</div><h2>横向对比</h2></div><p>评分基于当前行情工作台场景，不代表通用设计优劣。</p></div>
+    <div class="compare">
+      <div class="compare-row compare-head"><div class="compare-cell compare-label">评估维度</div><div class="compare-cell"><b>A · 极光终端</b><span>专业、高密度</span></div><div class="compare-cell"><b>B · 晨汐研究</b><span>叙事、重阅读</span></div><div class="compare-cell"><b>C · 跃迁面板</b><span>直观、轻量</span></div></div>
+      <div class="compare-row"><div class="compare-cell compare-label">行情扫描效率</div><div class="compare-cell"><span class="score">●●●●●</span>最强，适合多窗口</div><div class="compare-cell"><span class="score">●●●○○</span>偏慢，重视上下文</div><div class="compare-cell"><span class="score">●●●●○</span>卡片式浏览清晰</div></div>
+      <div class="compare-row"><div class="compare-cell compare-label">长时间阅读</div><div class="compare-cell"><span class="score">●●○○○</span>暗色久看易疲劳</div><div class="compare-cell"><span class="score">●●●●●</span>纸张感与排版最佳</div><div class="compare-cell"><span class="score">●●●○○</span>明快但视觉元素较多</div></div>
+      <div class="compare-row"><div class="compare-cell compare-label">新手友好度</div><div class="compare-cell"><span class="score">●●○○○</span>需要行情软件经验</div><div class="compare-cell"><span class="score">●●●●○</span>结论先行，容易理解</div><div class="compare-cell"><span class="score">●●●●●</span>第一眼最直观</div></div>
+      <div class="compare-row"><div class="compare-cell compare-label">专业感 / 品牌感</div><div class="compare-cell"><span class="score">●●●●●</span>终端气质鲜明</div><div class="compare-cell"><span class="score">●●●●●</span>研究刊物气质鲜明</div><div class="compare-cell"><span class="score">●●●●○</span>偏现代 SaaS 产品</div></div>
+      <div class="compare-row"><div class="compare-cell compare-label">扩展复杂功能</div><div class="compare-cell"><span class="score">●●●●●</span>天然容纳更多面板</div><div class="compare-cell"><span class="score">●●●○○</span>适合内容型二级页面</div><div class="compare-cell"><span class="score">●●●●○</span>模块化扩展</div></div>
+      <div class="compare-row"><div class="compare-cell compare-label">推荐使用场景</div><div class="compare-cell">桌面专业终端、多屏看盘</div><div class="compare-cell">个人复盘、投研工作台</div><div class="compare-cell">日常查看、移动端延展</div></div>
+    </div>
+  </section>
+  <section class="section" id="architecture">
+    <div class="section-head"><div><div class="section-index">04 / IMPLEMENTATION CONSTRAINT</div><h2>保留 Express + SQLite</h2></div><p>数据层继续使用 Express + SQLite。前端、BFF、板块数据、个股研究和同步任务通过清晰的模块边界演进，不再规划 PostgreSQL 迁移。</p></div>
+    <div class="recommend">
+      <div class="recommend-main">
+        <div class="section-index">RECOMMENDATION</div>
+        <h3>Aurora 作为<br>正式工作台</h3>
+        <p>深色终端适合承载高密度行情扫描、板块热力图和个股 K 线。页面之间使用独立路由，搜索、观察列表和数据同步保持跨页一致。</p>
+        <div class="recommend-choice"><b>A</b><span>专业行情终端<br>独立页面 + 强数据可视化</span></div>
+      </div>
+      <div class="recommend-list">
+        <div class="recommend-item"><span>01 / WEB</span><h4>Next.js App Router + TypeScript</h4><p>页面与 BFF 独立，负责总览、行情中心、板块热力图和个股研究。</p></div>
+        <div class="recommend-item"><span>02 / DATA</span><h4>Express + SQLite</h4><p>继续使用 better-sqlite3 与现有服务，新增板块、成分、分时和财务表。</p></div>
+        <div class="recommend-item"><span>03 / SYNC</span><h4>Node 22 同步进程</h4><p>沿用现有抓取与回补逻辑，补齐板块、分时、公告和财务数据。</p></div>
+        <div class="recommend-item"><span>04 / QUALITY</span><h4>Zod + Node Test + Playwright</h4><p>覆盖接口契约、SQLite 写入、核心页面和图表交互。</p></div>
+      </div>
+    </div>
+    <div class="architecture">
+      <div class="arch-card">
+        <div class="section-index">TARGET TOPOLOGY</div>
+        <h3>目标部署拓扑</h3>
+        <div class="arch-flow"><span class="arch-node">Browser</span><span class="arch-arrow">→</span><span class="arch-node">Next.js BFF</span><span class="arch-arrow">→</span><span class="arch-node">Express API</span><span class="arch-arrow">→</span><span class="arch-node">SQLite</span><span class="arch-arrow">←</span><span class="arch-node">Sync Process</span><span class="arch-arrow">→</span><span class="arch-node">Eastmoney</span></div>
+        <p style="margin-top:17px">Next.js 不直接连接数据库；所有数据查询、写入和同步状态继续由 Express + SQLite 负责。同步进程与 Web 进程可以部署在同一服务中，通过 SQLite WAL 和任务表协调。</p>
+      </div>
+      <div class="arch-card">
+        <div class="section-index">MIGRATION PATH</div>
+        <h3>建议迁移顺序</h3>
+        <ul class="arch-list"><li><span>01</span>固定 Node 22 LTS，统一 API 与同步任务运行环境。</li><li><span>02</span>扩展 SQLite：sectors、sector_members、intraday_bars、financial_reports。</li><li><span>03</span>在 Express 增加板块、分时、财务和公告接口。</li><li><span>04</span>按独立页面替换抽屉，并补齐加载、空状态和错误反馈。</li></ul>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="footer"><span>STOCKAPP · AURORA DEEP DIVE</span><span>行情中心、板块热力图与个股研究均已拆为独立页面。</span><span>2026.11 / PROTOTYPE SET 02</span></footer>
+</body>
+</html>

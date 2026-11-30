@@ -7,7 +7,7 @@ const {
   shiftDate,
   nextDate,
 } = require('../src/utils/market');
-const { parseSnapshot, parseKlines } = require('../src/providers/eastmoney');
+const { parseSnapshot, parseKlines, _eastmoneyDate } = require('../src/providers/eastmoney');
 
 test('main board classification', () => {
   for (const code of ['600000', '601318', '603000', '605001', '000001', '001979', '002594', '003816']) {
@@ -28,21 +28,23 @@ test('exchange and secid mapping', () => {
 test('date helpers', () => {
   assert.equal(shiftDate('2026-03-01', -1), '2026-02-28');
   assert.equal(nextDate('2026-12-31'), '2027-01-01');
+  assert.equal(_eastmoneyDate('1990-01-01'), '19900101');
 });
 
 test('snapshot parser keeps only main board and skips suspended bars', () => {
   const json = {
     rc: 0,
     data: {
-      total: 3,
+      total: 4,
       diff: [
-        { f12: '600000', f14: '浦发银行', f2: 10.5, f3: 1.2, f5: 100, f6: 1050, f297: 20261126 },
-        { f12: '300001', f14: '特锐德', f2: 20, f3: 2 },
+        { f12: '300001', f14: '特锐德', f2: 20, f3: 2, f297: 20261126 },
+        { f12: '600000', f14: '浦发银行', f2: 10.5, f3: 1.2, f5: 100, f6: 1050 },
         { f12: '000001', f14: '平安银行', f2: '-', f3: '-' },
+        { f12: '605000', f14: '退市占位', f2: 0, f3: 0 },
       ],
     },
   };
-  const parsed = parseSnapshot(json, '2026-11-26');
+  const parsed = parseSnapshot(json);
   assert.deepEqual(parsed.stocks.map((item) => item.code), ['600000', '000001']);
   assert.equal(parsed.bars.length, 1);
   assert.equal(parsed.bars[0].close, 10.5);

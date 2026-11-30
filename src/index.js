@@ -4,6 +4,8 @@ const app = require('./app');
 const store = require('./db');
 const syncService = require('./services/syncService');
 
+store.getSyncStats();
+
 const server = app.listen(config.port, () => {
   logger.info('Stock API started', {
     port: config.port,

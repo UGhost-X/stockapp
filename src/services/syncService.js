@@ -49,7 +49,50 @@ function deriveBackfillStart(lastDate, latestTradeDate, initialLookbackDays, fir
   return null;
 }
 
-async function runSync(trigger = 'manual') {
+const SECTOR_SYNC_TYPES = ['industry', 'concept', 'region'];
+const NESTED_SECTOR_LIMIT = 18;
+const NESTED_MEMBER_LIMIT = 100;
+
+async function syncSectorMarket(tradeDate) {
+  let sectorCount = 0;
+  let memberCount = 0;
+  let failures = 0;
+  const typeResults = await Promise.all(SECTOR_SYNC_TYPES.map(async (type) => {
+    try {
+      const result = await provider.fetchSectorList(type, 1000);
+      store.upsertSectors(type, tradeDate, result.items);
+      let sectors = result.items;
+      if (type === 'industry') sectors = sectors.filter((sector) => !/[ⅡⅢ]$/.test(sector.name));
+      const selected = sectors
+        .slice()
+        .sort((a, b) => Number(b.marketCap || 0) - Number(a.marketCap || 0))
+        .slice(0, NESTED_SECTOR_LIMIT);
+      return { type, sectors: result.items, selected };
+    } catch (error) {
+      failures += 1;
+      logger.warn('Sector snapshot sync failed', { type, message: error.message });
+      return { type, sectors: [], selected: [] };
+    }
+  }));
+
+  const jobs = typeResults.flatMap((result) => result.selected.map((sector) => ({ type: result.type, sector })));
+  const limiter = pLimit(Math.max(2, Math.min(4, config.syncConcurrency)));
+  await Promise.all(jobs.map(({ type, sector }) => limiter(async () => {
+    try {
+      const members = await provider.fetchSectorMembers(sector.code, NESTED_MEMBER_LIMIT);
+      store.upsertSectorMembers(sector.code, members);
+      memberCount += members.length;
+    } catch (error) {
+      failures += 1;
+      logger.warn('Sector members sync failed', { type, code: sector.code, name: sector.name, message: error.message });
+    }
+  })));
+
+  sectorCount = typeResults.reduce((sum, result) => sum + result.sectors.length, 0);
+  return { sectorCount, memberCount, failures };
+}
+
+async function runSync(trigger = 'manual', options = {}) {
   if (activePromise) {
     return { accepted: false, reason: 'sync-already-running', status: getStatus() };
   }
@@ -110,6 +153,13 @@ async function runSync(trigger = 'manual') {
         }
       }
       store.queueBackfills(backfillPlan, seenAt);
+      if (options.historyFrom) {
+        const queued = store.queueFullHistory(options.historyFrom, seenAt);
+        logger.info('Full history backfill queued', {
+          from: options.historyFrom,
+          stocksQueued: queued,
+        });
+      }
 
       state.phase = 'saving-snapshot';
       snapshotBars = store.upsertBars(snapshot.bars, new Date().toISOString(), 'eastmoney-clist');
@@ -162,8 +212,15 @@ async function runSync(trigger = 'manual') {
         })));
       }
 
+      if (jobs.length) {
+        store.optimize();
+      }
+
+      state.phase = 'syncing-sectors';
+      const sectorSync = await syncSectorMarket(latestTradeDate);
       state.phase = 'finalizing';
-      const status = failed > 0 ? 'partial' : 'success';
+      const totalFailures = failed + sectorSync.failures;
+      const status = totalFailures > 0 ? 'partial' : 'success';
       const elapsedMs = Date.now() - startedAt;
       const details = {
         elapsedMs,
@@ -172,6 +229,10 @@ async function runSync(trigger = 'manual') {
         snapshotBars,
         historySuccess: succeeded,
         historyFailed: failed,
+        historyFrom: options.historyFrom || null,
+        sectorCount: sectorSync.sectorCount,
+        sectorMemberCount: sectorSync.memberCount,
+        sectorFailures: sectorSync.failures,
       };
       store.finishSyncRun({
         id: runId,
@@ -180,14 +241,14 @@ async function runSync(trigger = 'manual') {
         latestTradeDate,
         stockCount: snapshot.stocks.length,
         barCount: snapshotBars,
-        message: failed > 0 ? `${failed} stocks failed history backfill` : 'sync completed',
+        message: totalFailures > 0 ? `${totalFailures} sync operations failed` : 'sync completed',
         details,
       });
 
       Object.assign(state, {
         phase: status,
         finishedAt: new Date().toISOString(),
-        lastError: failed > 0 ? `${failed} stocks failed history backfill` : null,
+        lastError: totalFailures > 0 ? `${totalFailures} sync operations failed` : null,
       });
       logger.info('Daily sync completed', { status, ...details });
 
@@ -263,8 +324,22 @@ function stopScheduler() {
   }
 }
 
+function runFullHistory(fromDate) {
+  if (activePromise) {
+    return { accepted: false, reason: 'sync-already-running', status: getStatus() };
+  }
+  const completion = runSync('history-backfill', { historyFrom: fromDate });
+  return {
+    accepted: true,
+    fromDate,
+    status: getStatus(),
+    completion,
+  };
+}
+
 module.exports = {
   runSync,
+  runFullHistory,
   getStatus,
   startScheduler,
   stopScheduler,

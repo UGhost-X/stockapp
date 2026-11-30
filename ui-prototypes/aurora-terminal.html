@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>极光终端 Aurora · 行情工作台原型 A</title>
+  <style>
+    :root {
+      --bg: #070b13; --bg-soft: #0a101b; --panel: rgba(14, 23, 39, .86); --panel-solid: #0e1727;
+      --panel-2: #111d30; --line: rgba(145, 176, 218, .14); --line-strong: rgba(145, 176, 218, .24);
+      --text: #edf5ff; --muted: #8394ad; --subtle: #5d6c82; --cyan: #51d7ff;
+      --cyan-soft: rgba(81, 215, 255, .12); --blue: #5d8cff; --up: #ff6472;
+      --up-soft: rgba(255, 100, 114, .12); --down: #2bd19a; --down-soft: rgba(43, 209, 154, .12);
+      --gold: #f7c96b; --shadow: 0 24px 80px rgba(0, 0, 0, .3); --radius: 18px;
+      --mono: "Microsoft YaHei", "微软雅黑", sans-serif;
+      --sans: "Microsoft YaHei", "微软雅黑", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body {
+      margin: 0; min-width: 1180px; min-height: 100vh; color: var(--text); font-family: var(--sans);
+      background: radial-gradient(circle at 15% 0%, rgba(39, 100, 162, .18), transparent 30%), radial-gradient(circle at 82% 22%, rgba(27, 76, 143, .12), transparent 28%), var(--bg);
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; padding: 26px 18px 20px; border-right: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(10, 16, 27, .98), rgba(7, 11, 19, .94));
+      display: flex; flex-direction: column; gap: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(145deg, #173456, #0b2038); border: 1px solid rgba(81, 215, 255, .35);
+      box-shadow: inset 0 0 20px rgba(81, 215, 255, .12), 0 0 25px rgba(81, 215, 255, .08);
+      position: relative; overflow: hidden;
+    }
+    .brand-mark::before { content: ""; position: absolute; width: 24px; height: 1px; background: var(--cyan); transform: rotate(-45deg); box-shadow: 0 0 12px var(--cyan); }
+    .brand-mark::after { content: ""; width: 9px; height: 9px; border: 1px solid var(--cyan); border-radius: 50%; background: #0d263e; position: relative; z-index: 1; }
+    .brand-name { font-size: 16px; font-weight: 700; letter-spacing: .08em; }
+    .brand-sub { margin-top: 3px; font-family: var(--mono); font-size: 9px; color: var(--subtle); letter-spacing: .18em; }
+    .market-pill { margin: 0 4px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 10px; background: rgba(17, 29, 48, .55); color: var(--muted); font-size: 11px; }
+    .market-state { display: flex; align-items: center; gap: 7px; color: #b8c9df; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--down); box-shadow: 0 0 10px var(--down); }
+    .nav-group { display: grid; gap: 5px; }
+    .nav-label { padding: 0 12px; margin-bottom: 7px; font-size: 9px; color: var(--subtle); letter-spacing: .18em; text-transform: uppercase; }
+    .nav-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 11px; color: #8ea0b8; font-size: 13px; cursor: pointer; position: relative; transition: .2s ease; }
+    .nav-item:hover { color: var(--text); background: rgba(255, 255, 255, .035); }
+    .nav-item.active { color: #e9fbff; background: linear-gradient(90deg, rgba(81, 215, 255, .12), rgba(81, 215, 255, .025)); }
+    .nav-item.active::before { content: ""; position: absolute; left: 0; width: 2px; height: 18px; border-radius: 2px; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+    .nav-item svg { width: 17px; height: 17px; opacity: .88; }
+    .nav-item .badge { margin-left: auto; font-family: var(--mono); font-size: 9px; color: var(--cyan); background: var(--cyan-soft); padding: 3px 6px; border-radius: 20px; }
+    .watchlist { margin-top: auto; border-top: 1px solid var(--line); padding: 18px 6px 0; }
+    .watch-head { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 11px; color: var(--subtle); font-size: 10px; }
+    .watch-row { display: grid; grid-template-columns: 1fr auto; padding: 10px 6px; border-radius: 8px; cursor: pointer; }
+    .watch-row:hover { background: rgba(255, 255, 255, .03); }
+    .watch-name { font-size: 12px; color: #c6d3e4; }
+    .watch-code { margin-top: 3px; font: 9px var(--mono); color: var(--subtle); }
+    .watch-price { text-align: right; font: 11px var(--mono); }
+    .watch-pct { margin-top: 3px; text-align: right; font: 9px var(--mono); }
+    .side-sync { margin: 15px 4px 0; padding: 13px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(145deg, rgba(17, 29, 48, .85), rgba(9, 15, 25, .65)); }
+    .side-sync-top { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
+    .sync-progress { height: 3px; margin: 10px 0 8px; background: #18243a; border-radius: 10px; overflow: hidden; }
+    .sync-progress i { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+    .side-sync small { color: var(--subtle); font: 9px var(--mono); }
+    .main { min-width: 0; padding: 0 30px 33px; }
+    .topbar { height: 76px; display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); position: relative; z-index: 4; }
+    .search { width: min(390px, 36vw); height: 39px; display: flex; align-items: center; gap: 10px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; background: rgba(11, 18, 31, .62); color: var(--subtle); }
+    .search:focus-within { border-color: rgba(81, 215, 255, .42); box-shadow: 0 0 0 3px rgba(81, 215, 255, .06); }
+    .search input { width: 100%; border: 0; outline: 0; color: var(--text); background: transparent; font-size: 12px; }
+    .search input::placeholder { color: #536176; }
+    .hotkey { font: 9px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; color: #66768d; }
+    .top-meta { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    .date-chip { border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; color: #aebdd0; font: 10px var(--mono); background: rgba(14, 23, 39, .55); }
+    .sync-btn { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 13px; border: 1px solid rgba(81, 215, 255, .22); border-radius: 9px; color: #a9eaff; background: var(--cyan-soft); cursor: pointer; font-size: 11px; }
+    .sync-btn:hover { border-color: rgba(81, 215, 255, .5); }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; color: #d7eeff; background: linear-gradient(140deg, #1a3b61, #0e223b); border: 1px solid rgba(81, 215, 255, .26); }
+    .page-head { padding: 27px 0 21px; display: flex; align-items: flex-end; justify-content: space-between; }
+    .eyebrow { display: flex; align-items: center; gap: 9px; color: var(--cyan); font: 9px var(--mono); letter-spacing: .17em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 16px; height: 1px; background: var(--cyan); box-shadow: 0 0 9px var(--cyan); }
+    h1 { margin: 8px 0 5px; font-size: 27px; letter-spacing: -.03em; font-weight: 650; }
+    .page-sub { color: var(--muted); font-size: 12px; }
+    .page-sub strong { color: var(--up); font-weight: 600; }
+    .demo-tag { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; color: #718197; font: 9px var(--mono); }
+    .demo-tag i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, .7fr); gap: 16px; }
+    .card { background: linear-gradient(145deg, rgba(16, 27, 45, .88), rgba(10, 17, 29, .9)); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); position: relative; overflow: hidden; }
+    .card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, rgba(255, 255, 255, .025), transparent 32%); }
+    .hero-chart { min-height: 337px; padding: 21px 23px 16px; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .card-kicker { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+    .card-kicker .live { width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .index-value { display: flex; align-items: baseline; gap: 13px; margin-top: 13px; }
+    .index-value strong { font: 600 37px var(--mono); letter-spacing: -.06em; }
+    .change-pill { color: var(--up); background: var(--up-soft); border: 1px solid rgba(255, 100, 114, .2); border-radius: 6px; padding: 4px 7px; font: 10px var(--mono); }
+    .chart-tabs, .rank-tabs { display: flex; align-items: center; gap: 3px; padding: 3px; border-radius: 8px; background: rgba(5, 10, 18, .55); border: 1px solid var(--line); }
+    .chart-tabs button, .rank-tabs button { border: 0; background: transparent; color: #65758b; padding: 6px 10px; border-radius: 6px; font-size: 10px; cursor: pointer; }
+    .chart-tabs button.active, .rank-tabs button.active { color: #dff8ff; background: rgba(81, 215, 255, .12); }
+    .chart-wrap { position: relative; height: 197px; margin-top: 5px; }
+    .chart-svg { width: 100%; height: 100%; overflow: visible; }
+    .chart-labels { display: flex; justify-content: space-between; color: #55647a; font: 8px var(--mono); padding: 0 2px 0 1px; }
+    .chart-legend { display: flex; gap: 17px; margin-top: 10px; color: var(--subtle); font-size: 9px; }
+    .chart-legend span { display: flex; align-items: center; gap: 6px; }
+    .chart-legend i { width: 14px; height: 2px; background: var(--cyan); box-shadow: 0 0 6px rgba(81, 215, 255, .55); }
+    .chart-legend span:last-child i { background: #49647e; box-shadow: none; }
+    .chart-legend { align-items: center; }
+    .chart-legend b { font-weight: 500; }
+    .chart-hint { margin-left: auto; display: flex; align-items: center; gap: 5px; color: var(--subtle); font-size: 10px; }
+    .chart-hint kbd { min-width: 16px; padding: 1px 3px; border: 1px solid var(--line); border-radius: 4px; color: #71839a; font: 9px var(--mono); text-align: center; }
+    .breadth-card { padding: 21px 22px; display: flex; flex-direction: column; }
+    .card-title { font-size: 12px; color: #c9d7e8; font-weight: 550; }
+    .card-caption { margin-top: 4px; color: var(--subtle); font-size: 9px; }
+    .donut-wrap { display: flex; align-items: center; justify-content: center; gap: 24px; padding: 27px 0 20px; }
+    .donut { width: 131px; height: 131px; border-radius: 50%; position: relative; background: conic-gradient(var(--up) 0 86.2%, #334056 86.2% 95.1%, var(--down) 95.1% 100%); filter: drop-shadow(0 0 16px rgba(255, 100, 114, .1)); }
+    .donut::before { content: ""; position: absolute; inset: 13px; background: #0c1524; border-radius: 50%; border: 1px solid rgba(255,255,255,.025); }
+    .donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; z-index: 1; }
+    .donut-center strong { font: 600 25px var(--mono); }
+    .donut-center span { color: var(--subtle); font-size: 9px; margin-top: 3px; }
+    .breadth-legend { display: grid; gap: 13px; min-width: 95px; }
+    .breadth-row { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 8px; font-size: 10px; color: var(--muted); }
+    .breadth-row i { width: 6px; height: 6px; border-radius: 2px; }
+    .breadth-row b { color: var(--text); font: 500 11px var(--mono); }
+    .breadth-bar { margin-top: auto; }
+    .breadth-bar-head { display: flex; justify-content: space-between; color: var(--subtle); font-size: 9px; margin-bottom: 7px; }
+    .breadth-track { height: 5px; border-radius: 10px; overflow: hidden; display: flex; background: #263246; }
+    .breadth-track .up { width: 86.2%; background: linear-gradient(90deg, #d84355, var(--up)); }
+    .breadth-track .flat { width: 8.9%; background: #48546a; }
+    .breadth-track .down { width: 4.9%; background: var(--down); }
+    .metric-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; margin-top: 14px; }
+    .metric { padding: 14px 16px; border: 1px solid var(--line); border-radius: 13px; background: rgba(12, 20, 34, .72); display: flex; align-items: center; gap: 13px; }
+    .metric-icon { width: 33px; height: 33px; border-radius: 9px; display: grid; place-items: center; color: var(--cyan); background: var(--cyan-soft); border: 1px solid rgba(81, 215, 255, .12); }
+    .metric-icon.up { color: var(--up); background: var(--up-soft); border-color: rgba(255,100,114,.14); }
+    .metric-icon.down { color: var(--down); background: var(--down-soft); border-color: rgba(43,209,154,.14); }
+    .metric-icon.gold { color: var(--gold); background: rgba(247, 201, 107, .1); border-color: rgba(247,201,107,.14); }
+    .metric-label { color: var(--muted); font-size: 9px; }
+    .metric-value { margin-top: 3px; font: 600 17px var(--mono); }
+    .metric-meta { margin-left: auto; font: 8px var(--mono); color: var(--subtle); }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(285px, .66fr); gap: 16px; margin-top: 16px; }
+    .ranking-card { padding: 19px 20px 13px; min-height: 394px; }
+    .ranking-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 13px; }
+    .section-heading { display: flex; align-items: center; gap: 9px; }
+    .section-heading h2 { font-size: 13px; font-weight: 560; margin: 0; }
+    .section-heading span { color: var(--subtle); font-size: 9px; }
+    .rank-tabs button { padding: 5px 9px; }
+    .data-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .data-table th { height: 31px; color: #596a81; font-size: 8px; font-weight: 500; text-align: right; border-bottom: 1px solid var(--line); }
+    .data-table th:nth-child(1), .data-table td:nth-child(1) { width: 36px; text-align: left; }
+    .data-table th:nth-child(2), .data-table td:nth-child(2) { text-align: left; }
+    .data-table td { padding: 9px 0; border-bottom: 1px solid rgba(145,176,218,.075); font: 10px var(--mono); text-align: right; color: #b7c6d8; }
+    .data-table tbody tr { cursor: pointer; transition: background .15s ease; }
+    .data-table tbody tr:hover { background: rgba(81, 215, 255, .025); }
+    .data-table tbody tr:last-child td { border-bottom: 0; }
+    .rank-no { color: #52637b; }
+    .rank-no.top { color: var(--gold); }
+    .stock-cell { display: flex; align-items: center; gap: 9px; }
+    .stock-avatar { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; color: #a9c7e8; font-size: 9px; background: #132139; border: 1px solid var(--line); }
+    .stock-name { color: #d4e0ee; font-family: var(--sans); font-size: 10px; }
+    .stock-code { margin-top: 2px; color: #54647a; font-size: 8px; }
+    .up-text { color: var(--up) !important; }
+    .down-text { color: var(--down) !important; }
+    .amount-bar { display: flex; justify-content: flex-end; align-items: center; gap: 7px; }
+    .amount-bar i { width: 35px; height: 2px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--cyan)); opacity: .55; }
+    .right-stack { display: grid; gap: 16px; }
+    .active-card, .status-card { padding: 19px 20px; }
+    .active-list { display: grid; gap: 2px; margin-top: 13px; }
+    .active-row { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(145,176,218,.07); }
+    .active-row:last-child { border: 0; }
+    .active-name { color: #c6d3e2; font-size: 10px; }
+    .active-code { margin-top: 2px; color: #526278; font: 8px var(--mono); }
+    .active-amount { color: #7e8fa6; font: 9px var(--mono); }
+    .active-pct { min-width: 48px; text-align: right; font: 9px var(--mono); }
+    .status-card { background: linear-gradient(145deg, rgba(18, 32, 52, .9), rgba(9, 15, 26, .92)); }
+    .status-header { display: flex; justify-content: space-between; align-items: center; }
+    .status-good { display: flex; align-items: center; gap: 7px; color: var(--down); font-size: 9px; }
+    .status-good i { width: 5px; height: 5px; background: var(--down); border-radius: 50%; box-shadow: 0 0 8px var(--down); }
+    .status-main { display: flex; align-items: center; gap: 13px; margin-top: 17px; }
+    .status-orbit { width: 49px; height: 49px; border-radius: 50%; display: grid; place-items: center; border: 1px dashed rgba(81,215,255,.35); position: relative; }
+    .status-orbit::before { content: ""; width: 31px; height: 31px; border-radius: 50%; border: 1px solid rgba(81,215,255,.2); background: radial-gradient(circle, rgba(81,215,255,.17), transparent 70%); }
+    .status-orbit span { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+    .status-value strong { display: block; font: 500 14px var(--mono); }
+    .status-value span { display: block; margin-top: 4px; color: var(--subtle); font-size: 9px; }
+    .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 17px; }
+    .status-cell { padding: 9px 10px; border-radius: 8px; background: rgba(255,255,255,.025); border: 1px solid rgba(145,176,218,.07); }
+    .status-cell span { display: block; color: var(--subtle); font-size: 8px; }
+    .status-cell b { display: block; margin-top: 4px; color: #bfd0e4; font: 500 10px var(--mono); }
+    .toast { position: fixed; right: 28px; bottom: 27px; transform: translateY(20px); opacity: 0; pointer-events: none; padding: 11px 15px; border: 1px solid rgba(81,215,255,.28); border-radius: 9px; background: rgba(12,25,41,.96); color: #c9f5ff; font-size: 11px; transition: .25s ease; z-index: 20; box-shadow: var(--shadow); }
+    .toast.show { opacity: 1; transform: none; }
+    @media (max-width: 1250px) {
+      .app { grid-template-columns: 204px minmax(0, 1fr); }
+      .sidebar { padding-inline: 13px; }
+      .main { padding-inline: 22px; }
+      .metric-meta { display: none; }
+    }
+    /* Typography readability pass */
+    body { text-rendering: optimizeLegibility; font-kerning: normal; -webkit-font-smoothing: antialiased; }
+    .brand-sub { font-size: 10px; }
+    .market-pill { font-size: 12px; }
+    .nav-label { font-size: 10px; }
+    .nav-item { font-size: 14px; }
+    .nav-item .badge { font-size: 10px; }
+    .watch-head { font-size: 11px; }
+    .watch-name { font-size: 13px; }
+    .watch-code, .watch-pct { font-size: 10px; }
+    .watch-price { font-size: 12px; }
+    .side-sync-top { font-size: 11.5px; }
+    .side-sync small { font-size: 10px; }
+    .search input { font-size: 13px; }
+    .hotkey { font-size: 10px; }
+    .date-chip, .sync-btn { font-size: 11px; }
+    .eyebrow, .demo-tag { font-size: 10px; }
+    h1 { font-size: 29px; }
+    .page-sub { font-size: 13px; }
+    .card-kicker { font-size: 12px; }
+    .change-pill { font-size: 11px; }
+    .chart-tabs button, .rank-tabs button { font-size: 11px; }
+    .chart-labels { font-size: 9.5px; }
+    .chart-legend { font-size: 10.5px; }
+    .card-title { font-size: 13px; }
+    .card-caption { font-size: 10px; }
+    .donut-center span { font-size: 10px; }
+    .breadth-row { font-size: 11px; }
+    .breadth-row b { font-size: 12px; }
+    .breadth-bar-head { font-size: 10px; }
+    .metric-label { font-size: 10.5px; }
+    .metric-value { font-size: 18.5px; }
+    .metric-meta { font-size: 9.5px; }
+    .section-heading h2 { font-size: 14.5px; }
+    .section-heading span { font-size: 10px; }
+    .data-table th { font-size: 9.5px; }
+    .data-table td { padding: 10px 0; font-size: 11.5px; }
+    .stock-avatar { width: 26px; height: 26px; font-size: 10px; }
+    .stock-name { font-size: 11.5px; }
+    .stock-code { font-size: 9.5px; }
+    .active-name { font-size: 11.5px; }
+    .active-code { font-size: 9.5px; }
+    .active-amount, .active-pct { font-size: 10.5px; }
+    .status-good { font-size: 10px; }
+    .status-value strong { font-size: 15px; }
+    .status-value span { font-size: 10px; }
+    .status-cell span { font-size: 9.5px; }
+    .status-cell b { font-size: 11px; }
+    .toast { font-size: 12px; }
+
+    /* Ranking interaction pass */
+    .ranking-card { padding-bottom: 15px; }
+    .ranking-head { align-items: center; }
+    .rank-tabs button { min-height: 28px; }
+    .table-meta { min-height: 25px; margin: -3px 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .table-count { color: var(--muted); font-size: 10.5px; }
+    .table-hint { display: flex; align-items: center; gap: 6px; color: var(--subtle); font-size: 10px; }
+    .table-hint kbd { padding: 2px 5px; border: 1px solid var(--line); border-radius: 4px; color: #71839a; font: 9.5px var(--mono); }
+    .data-table th { height: 34px; padding: 0; }
+    .data-table th:nth-child(2), .data-table td:nth-child(2) { width: 28%; }
+    .data-table th:nth-child(3), .data-table td:nth-child(3) { width: 14%; }
+    .data-table th:nth-child(4), .data-table td:nth-child(4) { width: 15%; }
+    .data-table th:nth-child(5), .data-table td:nth-child(5) { width: 23%; }
+    .data-table th:nth-child(6), .data-table td:nth-child(6) { width: 12%; }
+    .sort-button { width: 100%; height: 32px; padding: 0; border: 0; display: flex; align-items: center; justify-content: flex-end; gap: 5px; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+    .data-table th:first-child .sort-button { justify-content: flex-start; }
+    .sort-button:hover { color: #b8c9dd; }
+    .sort-indicator { color: #3f5067; font: 10px var(--mono); transition: color .15s ease; }
+    .data-table th[aria-sort="ascending"] .sort-button,
+    .data-table th[aria-sort="descending"] .sort-button { color: #b9dcea; }
+    .data-table th[aria-sort="ascending"] .sort-indicator,
+    .data-table th[aria-sort="descending"] .sort-indicator { color: var(--cyan); }
+    .data-table td { padding: 9px 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .data-table tbody tr:focus-within { background: rgba(81, 215, 255, .045); }
+    .stock-avatar { width: 28px; height: 28px; border-radius: 8px; font-size: 11px; }
+    .stock-link { padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; border-radius: 4px; }
+    .stock-link:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+    .stock-link:hover .stock-name { color: #f1fbff; }
+    .stock-link .stock-name, .stock-link .stock-code { display: block; }
+    .watch-row:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+    .stock-name { font-size: 12.5px; }
+    .stock-code { margin-top: 3px; font-size: 10px; }
+    .amount-bar i { width: clamp(20px, 3vw, 42px); }
+    .empty-state { height: 238px; display: grid; place-content: center; justify-items: center; text-align: center; }
+    .empty-state-icon { width: 42px; height: 42px; display: grid; place-items: center; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 13px; color: var(--subtle); background: rgba(255,255,255,.025); }
+    .empty-state strong { color: #c9d8e9; font-size: 13px; font-weight: 550; }
+    .empty-state p { margin: 7px 0 14px; color: var(--subtle); font-size: 11px; }
+    .empty-state button { padding: 7px 12px; border: 1px solid rgba(81,215,255,.25); border-radius: 8px; color: #bdefff; background: var(--cyan-soft); font-size: 11px; cursor: pointer; }
+    .drawer-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(2, 6, 12, .62); backdrop-filter: blur(5px); opacity: 0; transition: opacity .2s ease; }
+    .drawer-backdrop.is-open { opacity: 1; }
+    .stock-drawer { position: fixed; z-index: 50; top: 0; right: 0; width: 410px; max-width: calc(100vw - 32px); height: 100vh; height: 100dvh; padding: 24px; display: flex; flex-direction: column; overflow-y: auto; border-left: 1px solid rgba(81,215,255,.2); background: linear-gradient(160deg, #111e31, #09111e 68%); box-shadow: -30px 0 80px rgba(0,0,0,.42); transform: translateX(102%); transition: transform .22s ease; }
+    .stock-drawer.is-open { transform: none; }
+    .drawer-top { display: flex; align-items: center; justify-content: space-between; }
+    .drawer-eyebrow { color: var(--cyan); font: 10px var(--mono); letter-spacing: .16em; }
+    .drawer-close { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: rgba(255,255,255,.025); cursor: pointer; }
+    .drawer-close:hover { color: var(--text); border-color: var(--line-strong); }
+    .drawer-stock { display: flex; align-items: center; gap: 13px; margin-top: 28px; }
+    .drawer-avatar { width: 48px; height: 48px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(81,215,255,.22); border-radius: 14px; color: #c7edff; background: linear-gradient(145deg, #193957, #10243a); font-size: 19px; font-weight: 600; }
+    .drawer-name { font-size: 23px; font-weight: 650; letter-spacing: -.02em; }
+    .drawer-code { margin-top: 5px; color: var(--muted); font: 11px var(--mono); }
+    .drawer-quote { margin-top: 24px; padding: 20px; border: 1px solid var(--line); border-radius: 15px; background: rgba(5, 12, 22, .4); }
+    .drawer-quote-label { color: var(--subtle); font-size: 11px; }
+    .drawer-price-row { display: flex; align-items: baseline; gap: 13px; margin-top: 8px; }
+    .drawer-price { font: 600 40px var(--mono); letter-spacing: -.05em; }
+    .drawer-change { padding: 4px 7px; border-radius: 6px; font: 11px var(--mono); }
+    .drawer-change.up-text { background: var(--up-soft); }
+    .drawer-change.down-text { background: var(--down-soft); }
+    .drawer-quote-meta { margin-top: 11px; color: var(--subtle); font-size: 10.5px; }
+    .drawer-section { margin-top: 25px; }
+    .drawer-section-title { display: flex; align-items: center; justify-content: space-between; color: #cbd9e9; font-size: 13px; font-weight: 550; }
+    .drawer-section-title span { color: var(--subtle); font-size: 10px; font-weight: 400; }
+    .drawer-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+    .drawer-stat { padding: 13px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.022); }
+    .drawer-stat span { display: block; color: var(--subtle); font-size: 10.5px; }
+    .drawer-stat strong { display: block; margin-top: 7px; color: #d9e7f6; font: 500 14px var(--mono); }
+    .drawer-note { display: flex; align-items: flex-start; gap: 9px; margin-top: 18px; padding: 12px; border: 1px solid rgba(247,201,107,.14); border-radius: 10px; color: #9a8e73; background: rgba(247,201,107,.045); font-size: 10.5px; line-height: 1.7; }
+    .drawer-note svg { flex: 0 0 auto; margin-top: 2px; }
+    .drawer-actions { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin-top: auto; padding-top: 28px; }
+    .drawer-action { min-height: 42px; border-radius: 10px; font-size: 12px; cursor: pointer; }
+    .drawer-action.primary { border: 1px solid rgba(81,215,255,.3); color: #d9f8ff; background: linear-gradient(135deg, rgba(81,215,255,.18), rgba(93,140,255,.13)); }
+    .drawer-action.primary.is-watched { border-color: rgba(43,209,154,.26); color: #a9ecd4; background: var(--down-soft); }
+    .drawer-action.secondary { border: 1px solid var(--line-strong); color: #b8c8da; background: rgba(255,255,255,.025); }
+    .drawer-action:hover { filter: brightness(1.12); }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+    body.drawer-open { overflow: hidden; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .stock-drawer, .drawer-backdrop { transition: none; }
+    }
+
+    /* Chart interaction pass */
+    .chart-tabs button { min-width: 42px; }
+    .chart-tabs button[aria-pressed="true"] { color: #dff8ff; background: rgba(81, 215, 255, .12); }
+    .range-chip { margin-left: 2px; padding: 2px 6px; border: 1px solid rgba(81,215,255,.18); border-radius: 5px; color: #91cfe5; background: rgba(81,215,255,.065); font: 9.5px var(--mono); letter-spacing: .03em; }
+    .index-caption { margin-top: 6px; color: var(--subtle); font-size: 10.5px; }
+    .index-caption span { color: #8ba0b9; }
+    .change-pill.down { color: var(--down); background: var(--down-soft); border-color: rgba(43,209,154,.2); }
+    .chart-wrap { cursor: crosshair; }
+    .chart-svg:focus-visible { outline: 2px solid rgba(81,215,255,.72); outline-offset: 4px; border-radius: 6px; }
+    .chart-labels { font-size: 10px; }
+    .chart-tooltip { position: absolute; z-index: 4; width: 148px; padding: 10px 11px; border: 1px solid rgba(81,215,255,.32); border-radius: 10px; color: var(--text); background: rgba(8, 17, 30, .96); box-shadow: 0 16px 42px rgba(0,0,0,.38), inset 0 1px rgba(255,255,255,.035); pointer-events: none; transform: translate(-50%, -100%); }
+    .chart-tooltip::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; border-right: 1px solid rgba(81,215,255,.32); border-bottom: 1px solid rgba(81,215,255,.32); background: rgba(8,17,30,.96); transform: translateX(-50%) rotate(45deg); }
+    .tip-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 10px; }
+    .tip-head span:last-child { color: #79b9d1; font-family: var(--mono); }
+    .tip-value { margin-top: 6px; font: 600 18px var(--mono); letter-spacing: -.04em; }
+    .tip-delta { margin-top: 4px; color: var(--subtle); font: 9.5px var(--mono); }
+    .tip-delta.up { color: var(--up); }
+    .tip-delta.down { color: var(--down); }
+    .active-row { margin-inline: -8px; padding-inline: 8px; border-radius: 8px; cursor: pointer; transition: background .15s ease; }
+    .active-row:hover, .active-row:focus-visible { background: rgba(81,215,255,.045); }
+    .active-row:focus-visible { outline: 1px solid rgba(81,215,255,.55); outline-offset: -1px; }
+    .watch-head button { width: 19px; height: 19px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 6px; color: #8ba0b9; background: rgba(255,255,255,.025); cursor: pointer; font-size: 13px; line-height: 1; }
+    .watch-head button:hover { color: var(--cyan); border-color: rgba(81,215,255,.35); }
+  /* Global scrollbar language */
+    * { scrollbar-width: thin; scrollbar-color: rgba(81,215,255,.28) rgba(8,16,28,.72); }
+    *::-webkit-scrollbar { width: 10px; height: 10px; }
+    *::-webkit-scrollbar-track { background: rgba(8,16,28,.72); }
+    *::-webkit-scrollbar-thumb { border: 2px solid rgba(8,16,28,.72); border-radius: 999px; background: linear-gradient(180deg, rgba(81,215,255,.38), rgba(93,140,255,.3)); background-clip: padding-box; }
+    *::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(81,215,255,.62), rgba(93,140,255,.5)); background-clip: padding-box; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div><div class="brand-name">星图终端</div><div class="brand-sub">AURORA / 01</div></div>
+    </div>
+    <div class="market-pill"><span class="market-state"><i class="status-dot"></i> 已收盘</span><span>11.27 FRI</span></div>
+    <div>
+      <div class="nav-label">Market</div>
+      <nav class="nav-group">
+        <div class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>市场总览</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg>行情中心</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 18V6m0 9 5-5 4 3 5-7"/><circle cx="19" cy="6" r="1.8"/></svg>个股研究</div>
+      </nav>
+    </div>
+    <div>
+      <div class="nav-label">Operations</div>
+      <nav class="nav-group">
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 7h-7m7 5h-7m7 5h-7M4 7h5m-5 5h5m-5 5h5"/><circle cx="4" cy="7" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="17" r="1"/></svg>同步任务<span class="badge">1</span></div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.97 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.88L4.2 7l2.83-2.83.06.06A1.7 1.7 0 0 0 8.97 4.6 1.7 1.7 0 0 0 10 3.04V3h4v.08a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06L19.8 7l-.06.06a1.7 1.7 0 0 0-.34 1.88A1.7 1.7 0 0 0 20.96 10H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>系统设置</div>
+      </nav>
+    </div>
+    <div class="watchlist">
+      <div class="watch-head"><span>我的观察</span><button type="button" id="addWatchShortcut" aria-label="搜索并添加观察股票" title="搜索并添加观察股票">+</button></div>
+      <div class="watch-row" data-watch-code="600183" tabindex="0" role="button" aria-label="查看生益科技详情"><div><div class="watch-name">生益科技</div><div class="watch-code">600183.SH</div></div><div><div class="watch-price">68.04</div><div class="watch-pct up-text">+10.01%</div></div></div>
+      <div class="watch-row" data-watch-code="601138" tabindex="0" role="button" aria-label="查看工业富联详情"><div><div class="watch-name">工业富联</div><div class="watch-code">601138.SH</div></div><div><div class="watch-price">44.74</div><div class="watch-pct up-text">+9.12%</div></div></div>
+      <div class="watch-row" data-watch-code="601899" tabindex="0" role="button" aria-label="查看紫金矿业详情"><div><div class="watch-name">紫金矿业</div><div class="watch-code">601899.SH</div></div><div><div class="watch-price">24.85</div><div class="watch-pct up-text">+4.63%</div></div></div>
+    </div>
+    <div class="side-sync"><div class="side-sync-top"><span>数据同步</span><span>100%</span></div><div class="sync-progress"><i></i></div><small>11-27 16:42 · 3,488 条</small></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <label class="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="globalSearch" type="search" placeholder="搜索股票代码 / 名称"><span class="hotkey">⌘ K</span>
+      </label>
+      <div class="top-meta">
+        <span class="date-chip">2026-11-27 · 收盘</span>
+        <button class="sync-btn" id="syncNow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M18.4 9A7 7 0 0 0 6.1 6.3L4 9m16 6-2.1 2.7A7 7 0 0 1 5.6 15"/></svg>同步数据</button>
+        <div class="avatar">SL</div>
+      </div>
+    </header>
+    <section class="page-head">
+      <div><div class="eyebrow">Market Overview</div><h1>市场脉搏</h1><div class="page-sub">沪深主板今日 <strong>3,006 家上涨</strong>，成交额放大至 1.13 万亿。</div></div>
+      <div class="demo-tag"><i></i> 演示数据 · 基于 2026-11-27 收盘快照</div>
+    </section>
+    <section class="hero-grid">
+      <article class="card hero-chart">
+        <div class="card-head">
+          <div><div class="card-kicker"><i class="live"></i> 主板情绪指数 <span class="range-chip" id="chartRangeLabel">分时</span></div><div class="index-value"><strong id="indexValue">1,284.62</strong><span class="change-pill" id="indexChange">+1.26%</span></div><div class="index-caption" id="chartRangeNote">较昨收 <span>+15.97</span> · 收盘 15:00</div></div>
+          <div class="chart-tabs" data-chart-tabs aria-label="行情时间范围"><button class="active" data-range="intraday" aria-pressed="true">分时</button><button data-range="5d" aria-pressed="false">5日</button><button data-range="20d" aria-pressed="false">20日</button></div>
+        </div>
+        <div class="chart-wrap">
+          <svg class="chart-svg" id="chartSvg" viewBox="0 0 760 196" preserveAspectRatio="none" tabindex="0" role="img" aria-label="市场情绪指数分时走势，使用左右方向键查看数据点">
+            <defs>
+              <linearGradient id="areaA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#51d7ff" stop-opacity=".27"/><stop offset="1" stop-color="#51d7ff" stop-opacity="0"/></linearGradient>
+              <filter id="glowA"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <pattern id="gridA" width="76" height="39" patternUnits="userSpaceOnUse"><path d="M76 0H0V39" fill="none" stroke="#6985a6" stroke-opacity=".07" stroke-width="1"/></pattern>
+            </defs>
+            <rect width="760" height="196" fill="url(#gridA)"/>
+            <path id="areaPath" d="M0 154 C24 149 38 151 62 143 S101 155 126 141 S169 133 193 135 S231 118 258 123 S294 132 322 112 S359 120 385 101 S423 109 451 88 S491 96 515 84 S551 95 575 75 S612 78 637 58 S678 67 701 44 S736 51 760 29 V196 H0Z" fill="url(#areaA)"/>
+            <path id="avgLine" d="M0 147 C90 140 160 142 235 135 S365 126 455 118 S610 108 760 99" fill="none" stroke="#49647e" stroke-width="1" stroke-dasharray="4 5"/>
+            <path id="mainLine" d="M0 154 C24 149 38 151 62 143 S101 155 126 141 S169 133 193 135 S231 118 258 123 S294 132 322 112 S359 120 385 101 S423 109 451 88 S491 96 515 84 S551 95 575 75 S612 78 637 58 S678 67 701 44 S736 51 760 29" fill="none" stroke="#51d7ff" stroke-width="1.8" filter="url(#glowA)"/>
+            <circle id="lastHalo" cx="760" cy="29" r="8" fill="none" stroke="#51d7ff" stroke-opacity=".2"/><circle id="lastDot" cx="760" cy="29" r="3.5" fill="#07101c" stroke="#51d7ff" stroke-width="1.5"/>
+            <g id="chartCrosshair" visibility="hidden" pointer-events="none">
+              <line id="chartGuide" x1="760" x2="760" y1="0" y2="196" stroke="#51d7ff" stroke-opacity=".42" stroke-width="1" stroke-dasharray="3 4"/>
+              <circle id="chartHoverDot" cx="760" cy="29" r="4.5" fill="#07101c" stroke="#51d7ff" stroke-width="2"/>
+            </g>
+          </svg>
+          <div class="chart-tooltip" id="chartTooltip" hidden>
+            <div class="tip-head"><span id="tipTime">15:00</span><span id="tipRange">分时</span></div>
+            <div class="tip-value" id="tipValue">1,284.62</div>
+            <div class="tip-delta" id="tipDelta">较上一时点 +3.76</div>
+          </div>
+        </div>
+        <div class="chart-labels" id="chartLabels"><span>09:30</span><span>10:30</span><span>11:30</span><span>13:30</span><span>14:30</span><span>15:00</span></div>
+        <div class="chart-legend"><span><i></i> 情绪指数</span><span><i></i> <b id="averageLabel">昨日均线</b></span><span class="chart-hint"><kbd>←</kbd><kbd>→</kbd> 查看数据点</span></div>
+      </article>
+      <article class="card breadth-card">
+        <div class="card-title">涨跌分布</div><div class="card-caption">全市场 3,488 只主板股票</div>
+        <div class="donut-wrap">
+          <div class="donut"><div class="donut-center"><strong>86.2%</strong><span>上涨占比</span></div></div>
+          <div class="breadth-legend">
+            <div class="breadth-row"><i style="background:var(--up)"></i><span>上涨</span><b>3,006</b></div>
+            <div class="breadth-row"><i style="background:#4a566a"></i><span>平盘</span><b>310</b></div>
+            <div class="breadth-row"><i style="background:var(--down)"></i><span>下跌</span><b>172</b></div>
+          </div>
+        </div>
+        <div class="breadth-bar"><div class="breadth-bar-head"><span>涨跌家数对比</span><span>涨跌比 17.5 : 1</span></div><div class="breadth-track"><i class="up"></i><i class="flat"></i><i class="down"></i></div></div>
+      </article>
+    </section>
+    <section class="metric-row">
+      <div class="metric"><div class="metric-icon up"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 15 5-5 4 4 5-7"/><path d="M15 7h4v4"/></svg></div><div><div class="metric-label">上涨家数</div><div class="metric-value">3,006</div></div><div class="metric-meta">86.2%</div></div>
+      <div class="metric"><div class="metric-icon down"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 9 5 5 4-4 5 7"/><path d="M15 17h4v-4"/></svg></div><div><div class="metric-label">下跌家数</div><div class="metric-value">172</div></div><div class="metric-meta">4.9%</div></div>
+      <div class="metric"><div class="metric-icon gold"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7"/></svg></div><div><div class="metric-label">成交额</div><div class="metric-value">1.13 万亿</div></div><div class="metric-meta">+18.4%</div></div>
+      <div class="metric"><div class="metric-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18M5 10l7-7 7 7"/><path d="M5 21h14"/></svg></div><div><div class="metric-label">平均涨跌幅</div><div class="metric-value">+4.68%</div></div><div class="metric-meta">强</div></div>
+    </section>
+    <section class="content-grid">
+      <article class="card ranking-card">
+        <div class="ranking-head"><div class="section-heading"><h2>个股排行</h2><span>收盘快照 · 11-27</span></div><div class="rank-tabs" data-rank-tabs aria-label="榜单类型"><button class="active" data-rank="gainers" aria-pressed="true">涨幅榜</button><button data-rank="losers" aria-pressed="false">跌幅榜</button><button data-rank="active" aria-pressed="false">成交额</button></div></div>
+        <div class="table-meta"><span class="table-count" id="rankResultCount">8 只股票 · 涨幅榜</span><span class="table-hint">点击表头排序 <kbd>Enter</kbd> 查看详情</span></div>
+        <table class="data-table" aria-label="个股行情排行"><thead><tr>
+          <th scope="col" data-sort="rank" aria-sort="ascending"><button type="button" class="sort-button" title="恢复榜单顺序">#<span class="sort-indicator" aria-hidden="true">↑</span></button></th>
+          <th scope="col" data-sort="name" aria-sort="none"><button type="button" class="sort-button" title="按股票名称排序">股票<span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+          <th scope="col" data-sort="price" aria-sort="none"><button type="button" class="sort-button" title="按最新价排序">最新价<span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+          <th scope="col" data-sort="pct" aria-sort="none"><button type="button" class="sort-button" title="按涨跌幅排序">涨跌幅<span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+          <th scope="col" data-sort="amount" aria-sort="none"><button type="button" class="sort-button" title="按成交额排序">成交额<span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+          <th scope="col" data-sort="turnover" aria-sort="none"><button type="button" class="sort-button" title="按换手率排序">换手<span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+        </tr></thead><tbody id="rankBody"></tbody></table>
+      </article>
+      <div class="right-stack">
+        <article class="card active-card"><div class="card-title">成交额前列</div><div class="card-caption">大资金关注标的</div><div class="active-list" id="activeList"></div></article>
+        <article class="card status-card">
+          <div class="status-header"><div class="card-title">数据脉搏</div><div class="status-good"><i></i> 正常</div></div>
+          <div class="status-main"><div class="status-orbit"><span></span></div><div class="status-value"><strong>3488 / 3488</strong><span>主板股票已入库</span></div></div>
+          <div class="status-grid"><div class="status-cell"><span>最近同步</span><b>11-27 16:42</b></div><div class="status-cell"><span>历史覆盖</span><b>1 个交易日</b></div><div class="status-cell"><span>待回补</span><b>3,466 只</b></div><div class="status-cell"><span>数据源</span><b>Eastmoney</b></div></div>
+        </article>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="drawer-backdrop" id="stockBackdrop" aria-hidden="true" hidden></div>
+<aside class="stock-drawer" id="stockDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerStockName" hidden>
+  <div class="drawer-top"><span class="drawer-eyebrow">EQUITY SNAPSHOT</span><button type="button" class="drawer-close" id="closeDrawer" aria-label="关闭个股详情"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div class="drawer-stock"><div class="drawer-avatar" id="drawerAvatar" aria-hidden="true">东</div><div><div class="drawer-name" id="drawerStockName">东山精密</div><div class="drawer-code" id="drawerStockCode">002384.SZ</div></div></div>
+  <div class="drawer-quote"><div class="drawer-quote-label">最新价 · 收盘</div><div class="drawer-price-row"><strong class="drawer-price" id="drawerPrice">79.77</strong><span class="drawer-change up-text" id="drawerChange">+10.00%</span></div><div class="drawer-quote-meta">2026-11-27 15:00 · 演示快照</div></div>
+  <section class="drawer-section"><div class="drawer-section-title">关键指标<span>主板 · 人民币</span></div><div class="drawer-stats">
+    <div class="drawer-stat"><span>成交额</span><strong id="drawerAmount">121.78 亿</strong></div>
+    <div class="drawer-stat"><span>换手率</span><strong id="drawerTurnover">10.10%</strong></div>
+    <div class="drawer-stat"><span>当前榜单</span><strong id="drawerRank">成交额 · 第 1</strong></div>
+    <div class="drawer-stat"><span>市场</span><strong id="drawerMarket">深证主板</strong></div>
+  </div></section>
+  <div class="drawer-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>此处展示榜单抽样数据，用于验证详情交互；不代表实时行情，也不包含投资建议。</span></div>
+  <div class="drawer-actions"><button type="button" class="drawer-action primary" id="toggleWatch">加入观察</button><button type="button" class="drawer-action secondary" id="copyStockCode">复制代码</button></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite">已加入观察列表</div>
+<script>
+  const rankings = {
+    gainers: [
+      { code: '600162', name: '香江控股', price: '3.36', pct: 10.16, amount: '3.58 亿', turnover: '3.36%' },
+      { code: '600651', name: '飞乐音响', price: '4.36', pct: 10.10, amount: '1.57 亿', turnover: '1.48%' },
+      { code: '603030', name: '全筑股份', price: '3.16', pct: 10.10, amount: '4.04 亿', turnover: '9.83%' },
+      { code: '002331', name: '皖通科技', price: '6.44', pct: 10.09, amount: '1.06 亿', turnover: '4.17%' },
+      { code: '002406', name: '远东传动', price: '6.00', pct: 10.09, amount: '2.29 亿', turnover: '6.95%' },
+      { code: '002453', name: '华软科技', price: '4.91', pct: 10.09, amount: '5.03 亿', turnover: '16.81%' },
+      { code: '002647', name: '仁东控股', price: '6.44', pct: 10.09, amount: '2.30 亿', turnover: '3.66%' },
+      { code: '601789', name: '宁波建工', price: '3.71', pct: 10.09, amount: '2.88 亿', turnover: '7.21%' }
+    ],
+    losers: [
+      { code: '001219', name: '青岛食品', price: '17.39', pct: -9.99, amount: '8.80 亿', turnover: '12.49%' },
+      { code: '002086', name: '东方海洋', price: '4.34', pct: -9.01, amount: '34.55 亿', turnover: '21.37%' },
+      { code: '002548', name: '金新农', price: '4.90', pct: -8.07, amount: '12.42 亿', turnover: '14.64%' },
+      { code: '000820', name: 'ST节能', price: '2.22', pct: -7.50, amount: '0.89 亿', turnover: '3.25%' },
+      { code: '000678', name: '襄阳轴承', price: '20.63', pct: -6.06, amount: '37.47 亿', turnover: '19.18%' },
+      { code: '600537', name: '*ST亿晶', price: '1.46', pct: -5.81, amount: '1.44 亿', turnover: '4.38%' },
+      { code: '002148', name: '北纬科技', price: '10.66', pct: -5.66, amount: '26.32 亿', turnover: '17.26%' },
+      { code: '002069', name: '獐子岛', price: '3.47', pct: -5.45, amount: '2.56 亿', turnover: '5.17%' }
+    ],
+    active: [
+      { code: '002384', name: '东山精密', price: '79.77', pct: 10.00, amount: '121.78 亿', turnover: '10.10%' },
+      { code: '601138', name: '工业富联', price: '44.74', pct: 9.12, amount: '91.17 亿', turnover: '2.89%' },
+      { code: '002463', name: '沪电股份', price: '89.20', pct: 10.00, amount: '90.88 亿', turnover: '7.24%' },
+      { code: '603986', name: '兆易创新', price: '217.34', pct: 10.00, amount: '90.33 亿', turnover: '8.65%' },
+      { code: '601899', name: '紫金矿业', price: '24.85', pct: 4.63, amount: '88.76 亿', turnover: '2.16%' },
+      { code: '600183', name: '生益科技', price: '68.04', pct: 10.01, amount: '86.10 亿', turnover: '5.52%' },
+      { code: '000725', name: '京东方A', price: '4.80', pct: 6.67, amount: '78.95 亿', turnover: '8.34%' },
+      { code: '002475', name: '立讯精密', price: '50.60', pct: 9.05, amount: '63.15 亿', turnover: '3.95%' }
+    ]
+  };
+  const activeHighlights = [
+    ['东山精密', '002384', '121.78 亿', '+10.00%'], ['工业富联', '601138', '91.17 亿', '+9.12%'],
+    ['沪电股份', '002463', '90.88 亿', '+10.00%'], ['紫金矿业', '601899', '88.76 亿', '+4.63%']
+  ];
+  const rankBody = document.getElementById('rankBody');
+  const activeList = document.getElementById('activeList');
+  const globalSearch = document.getElementById('globalSearch');
+  const rankResultCount = document.getElementById('rankResultCount');
+  const toast = document.getElementById('toast');
+  const stockDrawer = document.getElementById('stockDrawer');
+  const stockBackdrop = document.getElementById('stockBackdrop');
+  const toggleWatchButton = document.getElementById('toggleWatch');
+  const app = document.querySelector('.app');
+  const rankLabels = { gainers: '涨幅榜', losers: '跌幅榜', active: '成交额' };
+  const allStocks = new Map(Object.values(rankings).flat().map((item) => [item.code, item]));
+  const watchedCodes = new Set(['600183', '601138', '601899']);
+  let currentRank = 'gainers';
+  let currentStock = null;
+  let lastFocused = null;
+  let sortState = { key: 'rank', direction: 'asc' };
+  let toastTimer;
+  let drawerTimer;
+
+  const chartStates = {
+    intraday: {
+      label: '分时', value: '1,284.62', change: '+1.26%', note: '较昨收 <span>+15.97</span> · 收盘 15:00',
+      labels: ['09:30','10:30','11:30','13:30','14:30','15:00'], avgLabel: '昨日均线',
+      values: [1268.65, 1272.18, 1275.44, 1277.91, 1280.86, 1284.62],
+      line: 'M0 154 C24 149 38 151 62 143 S101 155 126 141 S169 133 193 135 S231 118 258 123 S294 132 322 112 S359 120 385 101 S423 109 451 88 S491 96 515 84 S551 95 575 75 S612 78 637 58 S678 67 701 44 S736 51 760 29',
+      avg: 'M0 147 C90 140 160 142 235 135 S365 126 455 118 S610 108 760 99'
+    },
+    '5d': {
+      label: '5日', value: '1,284.62', change: '+2.87%', note: '近 5 日 <span>+2.87%</span> · 收盘快照',
+      labels: ['周一','周二','周三','周四','周五','今日'], avgLabel: '5日均线',
+      values: [1248.78, 1253.64, 1264.21, 1260.35, 1277.42, 1284.62],
+      line: 'M0 138 C42 130 62 148 102 134 S162 126 198 139 S256 112 296 121 S354 102 396 113 S456 91 494 104 S552 82 592 91 S648 74 688 83 S730 52 760 29',
+      avg: 'M0 142 C120 137 210 129 310 124 S480 113 590 106 S690 98 760 82'
+    },
+    '20d': {
+      label: '20日', value: '1,284.62', change: '+8.42%', note: '近 20 日 <span>+8.42%</span> · 示意趋势',
+      labels: ['11.02','11.06','11.10','11.14','11.18','11.27'], avgLabel: '20日均线',
+      values: [1184.86, 1198.20, 1206.74, 1228.31, 1243.90, 1284.62],
+      line: 'M0 170 C40 158 62 166 100 148 S160 154 198 132 S256 140 296 118 S354 126 396 101 S456 112 494 87 S552 96 592 70 S648 78 688 54 S730 48 760 29',
+      avg: 'M0 164 C120 155 220 143 320 132 S510 112 620 95 S710 76 760 68'
+    }
+  };
+  const chartTabs = document.querySelector('[data-chart-tabs]');
+  const chartSvg = document.getElementById('chartSvg');
+  const chartWrap = document.querySelector('.chart-wrap');
+  const chartTooltip = document.getElementById('chartTooltip');
+  const chartCrosshair = document.getElementById('chartCrosshair');
+  const mainLine = document.getElementById('mainLine');
+  let chartRange = 'intraday';
+  let hoverIndex = 5;
+  const exchangeFor = (code) => code.startsWith('6') ? 'SH' : 'SZ';
+  const formatPct = (value) => `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
+  const numberFor = (value) => Number.parseFloat(value);
+
+  function rowTemplate(item, rank) {
+    return `<tr data-name="${item.name}" data-code="${item.code}">
+      <td class="rank-no ${rank <= 3 ? 'top' : ''}">${String(rank).padStart(2, '0')}</td>
+      <td><div class="stock-cell"><div class="stock-avatar">${item.name.slice(0, 1)}</div><button type="button" class="stock-link" data-code="${item.code}" aria-label="查看${item.name}详情"><span class="stock-name">${item.name}</span><span class="stock-code">${item.code}.${exchangeFor(item.code)}</span></button></div></td>
+      <td>${item.price}</td><td class="${item.pct >= 0 ? 'up-text' : 'down-text'}">${formatPct(item.pct)}</td>
+      <td><span class="amount-bar"><i></i>${item.amount}</span></td><td>${item.turnover}</td></tr>`;
+  }
+
+  function visibleRows() {
+    const query = globalSearch.value.trim().toLowerCase();
+    const rows = rankings[currentRank].map((item, index) => ({ item, rank: index + 1 }))
+      .filter(({ item }) => !query || item.name.toLowerCase().includes(query) || item.code.includes(query));
+    const { key, direction } = sortState;
+    const defaultDirection = ['rank', 'name'].includes(key) ? 'asc' : 'desc';
+    const activeDirection = direction || defaultDirection;
+    const compare = (a, b) => {
+      let result = 0;
+      if (key === 'rank') result = a.rank - b.rank;
+      if (key === 'name') result = a.item.name.localeCompare(b.item.name, 'zh-CN');
+      if (key === 'price') result = numberFor(a.item.price) - numberFor(b.item.price);
+      if (key === 'pct') result = a.item.pct - b.item.pct;
+      if (key === 'amount') result = numberFor(a.item.amount) - numberFor(b.item.amount);
+      if (key === 'turnover') result = numberFor(a.item.turnover) - numberFor(b.item.turnover);
+      return (activeDirection === 'asc' ? result : -result) || a.rank - b.rank;
+    };
+    return rows.sort(compare);
+  }
+
+  function updateSortHeaders() {
+    document.querySelectorAll('[data-sort]').forEach((header) => {
+      const active = header.dataset.sort === sortState.key;
+      header.setAttribute('aria-sort', active ? (sortState.direction === 'asc' ? 'ascending' : 'descending') : 'none');
+      header.querySelector('.sort-indicator').textContent = active ? (sortState.direction === 'asc' ? '↑' : '↓') : '↕';
+    });
+  }
+
+  function renderRankings() {
+    const rows = visibleRows();
+    rankResultCount.textContent = globalSearch.value.trim()
+      ? `找到 ${rows.length} / ${rankings[currentRank].length} 只 · ${rankLabels[currentRank]}`
+      : `${rows.length} 只股票 · ${rankLabels[currentRank]}`;
+    rankBody.innerHTML = rows.length
+      ? rows.map(({ item, rank }) => rowTemplate(item, rank)).join('')
+      : `<tr><td colspan="6"><div class="empty-state"><div class="empty-state-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M8 10.5h5"/></svg></div><strong>没有匹配的股票</strong><p>试试股票名称或 6 位代码，也可以清除当前搜索。</p><button type="button" data-clear-search>清除搜索</button></div></td></tr>`;
+    updateSortHeaders();
+  }
+
+  function renderHighlights() {
+    activeList.innerHTML = activeHighlights.map((item) => `<div class="active-row" data-code="${item[1]}" tabindex="0" role="button" aria-label="查看${item[0]}详情"><div><div class="active-name">${item[0]}</div><div class="active-code">${item[1]}.${item[1].startsWith('6') ? 'SH' : 'SZ'}</div></div><div class="active-amount">${item[2]}</div><div class="active-pct up-text">${item[3]}</div></div>`).join('');
+  }
+
+  function setChartRange(range) {
+    const state = chartStates[range];
+    if (!state) return;
+    chartRange = range;
+    hoverIndex = state.labels.length - 1;
+    document.getElementById('areaPath').setAttribute('d', `${state.line} V196 H0Z`);
+    document.getElementById('avgLine').setAttribute('d', state.avg);
+    mainLine.setAttribute('d', state.line);
+    document.getElementById('lastDot').setAttribute('cy', '29');
+    document.getElementById('lastHalo').setAttribute('cy', '29');
+    document.getElementById('indexValue').textContent = state.value;
+    document.getElementById('indexChange').textContent = state.change;
+    document.getElementById('chartRangeLabel').textContent = state.label;
+    document.getElementById('chartRangeNote').innerHTML = state.note;
+    document.getElementById('averageLabel').textContent = state.avgLabel;
+    document.getElementById('chartLabels').innerHTML = state.labels.map((label) => `<span>${label}</span>`).join('');
+    chartSvg.setAttribute('aria-label', `市场情绪指数${state.label}走势，使用左右方向键查看数据点`);
+    chartTabs.querySelectorAll('button').forEach((button) => {
+      const active = button.dataset.range === range;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    hideChartPoint();
+  }
+
+  function pointAtX(x) {
+    const length = mainLine.getTotalLength();
+    let low = 0;
+    let high = length;
+    for (let i = 0; i < 18; i += 1) {
+      const mid = (low + high) / 2;
+      if (mainLine.getPointAtLength(mid).x < x) low = mid;
+      else high = mid;
+    }
+    return mainLine.getPointAtLength((low + high) / 2);
+  }
+
+  function showChartPoint(index) {
+    const state = chartStates[chartRange];
+    const safeIndex = Math.max(0, Math.min(state.labels.length - 1, index));
+    const x = Math.round(safeIndex / (state.labels.length - 1) * 760);
+    const point = pointAtX(x);
+    hoverIndex = safeIndex;
+    document.getElementById('chartGuide').setAttribute('x1', x);
+    document.getElementById('chartGuide').setAttribute('x2', x);
+    document.getElementById('chartHoverDot').setAttribute('cx', x);
+    document.getElementById('chartHoverDot').setAttribute('cy', point.y);
+    chartCrosshair.setAttribute('visibility', 'visible');
+    document.getElementById('tipTime').textContent = state.labels[safeIndex];
+    document.getElementById('tipRange').textContent = state.label;
+    document.getElementById('tipValue').textContent = state.values[safeIndex].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const delta = document.getElementById('tipDelta');
+    if (safeIndex === 0) {
+      delta.textContent = '区间起点 · 示意值';
+      delta.className = 'tip-delta';
+    } else {
+      const difference = state.values[safeIndex] - state.values[safeIndex - 1];
+      delta.textContent = `较上一时点 ${difference >= 0 ? '+' : ''}${difference.toFixed(2)}`;
+      delta.className = `tip-delta ${difference >= 0 ? 'up' : 'down'}`;
+    }
+    const left = Math.max(9, Math.min(91, x / 760 * 100));
+    const top = Math.max(82, Math.min(chartWrap.clientHeight - 10, point.y / 196 * chartWrap.clientHeight - 8));
+    chartTooltip.style.left = `${left}%`;
+    chartTooltip.style.top = `${top}px`;
+    chartTooltip.hidden = false;
+  }
+
+  function hideChartPoint() {
+    chartTooltip.hidden = true;
+    chartCrosshair.setAttribute('visibility', 'hidden');
+  }
+
+  function updateWatchButton() {
+    const watched = currentStock && watchedCodes.has(currentStock);
+    toggleWatchButton.textContent = watched ? '已加入观察 · 点击移出' : '加入观察';
+    toggleWatchButton.classList.toggle('is-watched', Boolean(watched));
+  }
+
+  function openStockDetail(code) {
+    const item = allStocks.get(code);
+    if (!item) return;
+    currentStock = code;
+    lastFocused = document.activeElement;
+    document.getElementById('drawerAvatar').textContent = item.name.replace('*', '').slice(0, 1);
+    document.getElementById('drawerStockName').textContent = item.name;
+    document.getElementById('drawerStockCode').textContent = `${item.code}.${exchangeFor(item.code)}`;
+    document.getElementById('drawerPrice').textContent = item.price;
+    const change = document.getElementById('drawerChange');
+    change.textContent = formatPct(item.pct);
+    change.className = `drawer-change ${item.pct >= 0 ? 'up-text' : 'down-text'}`;
+    document.getElementById('drawerAmount').textContent = item.amount;
+    document.getElementById('drawerTurnover').textContent = item.turnover;
+    document.getElementById('drawerMarket').textContent = item.code.startsWith('6') ? '上证主板' : '深证主板';
+    const rankingEntry = Object.entries(rankings).find(([, items]) => items.some((stock) => stock.code === code));
+    const rank = rankingEntry ? rankingEntry[1].findIndex((stock) => stock.code === code) + 1 : 0;
+    document.getElementById('drawerRank').textContent = rankingEntry ? `${rankLabels[rankingEntry[0]]} · 第 ${rank}` : '演示快照';
+    updateWatchButton();
+    clearTimeout(drawerTimer);
+    stockDrawer.hidden = false;
+    stockBackdrop.hidden = false;
+    stockDrawer.scrollTop = 0;
+    app.inert = true;
+    document.body.classList.add('drawer-open');
+    requestAnimationFrame(() => {
+      stockDrawer.classList.add('is-open');
+      stockBackdrop.classList.add('is-open');
+    });
+    document.getElementById('closeDrawer').focus();
+  }
+
+  function closeStockDetail() {
+    if (stockDrawer.hidden) return;
+    stockDrawer.classList.remove('is-open');
+    stockBackdrop.classList.remove('is-open');
+    app.inert = false;
+    document.body.classList.remove('drawer-open');
+    clearTimeout(drawerTimer);
+    drawerTimer = setTimeout(() => {
+      stockDrawer.hidden = true;
+      stockBackdrop.hidden = true;
+    }, 220);
+    if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
+  }
+
+  function toggleWatch() {
+    if (!currentStock) return;
+    const item = allStocks.get(currentStock);
+    const existing = document.querySelector(`[data-watch-code="${currentStock}"]`);
+    if (watchedCodes.has(currentStock)) {
+      watchedCodes.delete(currentStock);
+      if (existing) existing.remove();
+      showToast(`已将 ${item.name} 移出观察列表`);
+    } else {
+      watchedCodes.add(currentStock);
+      if (!existing) {
+        const row = document.createElement('div');
+        row.className = 'watch-row';
+        row.dataset.watchCode = item.code;
+        row.tabIndex = 0;
+        row.setAttribute('role', 'button');
+        row.setAttribute('aria-label', `查看${item.name}详情`);
+        row.innerHTML = `<div><div class="watch-name">${item.name}</div><div class="watch-code">${item.code}.${exchangeFor(item.code)}</div></div><div><div class="watch-price">${item.price}</div><div class="watch-pct ${item.pct >= 0 ? 'up-text' : 'down-text'}">${formatPct(item.pct)}</div></div>`;
+        document.querySelector('.watchlist').appendChild(row);
+      }
+      showToast(`已将 ${item.name} 加入观察列表`);
+    }
+    updateWatchButton();
+  }
+
+  document.querySelectorAll('[data-rank]').forEach((button) => button.addEventListener('click', () => {
+    currentRank = button.dataset.rank;
+    sortState = { key: 'rank', direction: 'asc' };
+    document.querySelectorAll('[data-rank]').forEach((item) => {
+      const active = item === button;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-pressed', String(active));
+    });
+    renderRankings();
+  }));
+
+  document.querySelectorAll('[data-sort]').forEach((header) => header.addEventListener('click', () => {
+    const key = header.dataset.sort;
+    if (sortState.key === key) sortState.direction = sortState.direction === 'asc' ? 'desc' : 'asc';
+    else sortState = { key, direction: ['rank', 'name'].includes(key) ? 'asc' : 'desc' };
+    renderRankings();
+  }));
+
+  rankBody.addEventListener('click', (event) => {
+    if (event.target.closest('[data-clear-search]')) {
+      globalSearch.value = '';
+      globalSearch.focus();
+      renderRankings();
+      return;
+    }
+    const row = event.target.closest('tr[data-code]');
+    if (row) openStockDetail(row.dataset.code);
+  });
+
+  document.querySelector('.watchlist').addEventListener('click', (event) => {
+    const row = event.target.closest('[data-watch-code]');
+    if (row) openStockDetail(row.dataset.watchCode);
+  });
+  document.querySelector('.watchlist').addEventListener('keydown', (event) => {
+    const row = event.target.closest('[data-watch-code]');
+    if (row && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      openStockDetail(row.dataset.watchCode);
+    }
+  });
+
+  chartTabs.addEventListener('click', (event) => {
+    const button = event.target.closest('button'); if (!button) return;
+    setChartRange(button.dataset.range);
+  });
+  chartTabs.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const buttons = [...chartTabs.querySelectorAll('button')];
+    const current = buttons.indexOf(document.activeElement);
+    const offset = event.key === 'ArrowRight' ? 1 : -1;
+    const next = buttons[(current + offset + buttons.length) % buttons.length];
+    next.focus();
+    next.click();
+  });
+  chartSvg.addEventListener('pointermove', (event) => {
+    const rect = chartSvg.getBoundingClientRect();
+    if (!rect.width) return;
+    const x = Math.max(0, Math.min(760, (event.clientX - rect.left) / rect.width * 760));
+    const count = chartStates[chartRange].labels.length;
+    showChartPoint(Math.round(x / 760 * (count - 1)));
+  });
+  chartSvg.addEventListener('pointerleave', () => {
+    if (document.activeElement !== chartSvg) hideChartPoint();
+  });
+  chartSvg.addEventListener('focus', () => showChartPoint(hoverIndex));
+  chartSvg.addEventListener('blur', hideChartPoint);
+  chartSvg.addEventListener('keydown', (event) => {
+    const count = chartStates[chartRange].labels.length;
+    if (event.key === 'ArrowRight') { event.preventDefault(); showChartPoint(Math.min(count - 1, hoverIndex + 1)); }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); showChartPoint(Math.max(0, hoverIndex - 1)); }
+    else if (event.key === 'Home') { event.preventDefault(); showChartPoint(0); }
+    else if (event.key === 'End') { event.preventDefault(); showChartPoint(count - 1); }
+    else if (event.key === 'Escape') { hideChartPoint(); chartSvg.blur(); }
+  });
+
+  activeList.addEventListener('click', (event) => {
+    const row = event.target.closest('.active-row[data-code]');
+    if (row) openStockDetail(row.dataset.code);
+  });
+  activeList.addEventListener('keydown', (event) => {
+    const row = event.target.closest('.active-row[data-code]');
+    if (row && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      openStockDetail(row.dataset.code);
+    }
+  });
+
+  globalSearch.addEventListener('input', renderRankings);
+  document.getElementById('closeDrawer').addEventListener('click', closeStockDetail);
+  stockBackdrop.addEventListener('click', closeStockDetail);
+  toggleWatchButton.addEventListener('click', toggleWatch);
+  document.getElementById('copyStockCode').addEventListener('click', async () => {
+    if (!currentStock) return;
+    const code = `${currentStock}.${exchangeFor(currentStock)}`;
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast(`已复制股票代码 ${code}`);
+    } catch {
+      showToast(`股票代码：${code}`);
+    }
+  });
+
+  stockDrawer.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const buttons = [...stockDrawer.querySelectorAll('button:not([disabled])')];
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && stockDrawer.hidden) {
+      event.preventDefault();
+      globalSearch.focus();
+      globalSearch.select();
+    }
+    if (event.key === 'Escape') {
+      if (!stockDrawer.hidden) closeStockDetail();
+      else if (document.activeElement === globalSearch && globalSearch.value) {
+        globalSearch.value = '';
+        renderRankings();
+      }
+    }
+  });
+
+  document.getElementById('syncNow').addEventListener('click', () => showToast('同步任务已提交，原型中仅演示交互'));
+  document.getElementById('addWatchShortcut').addEventListener('click', () => {
+    globalSearch.focus();
+    globalSearch.select();
+    showToast('输入名称或代码，打开个股详情后即可加入观察');
+  });
+  function showToast(message) { clearTimeout(toastTimer); toast.textContent = message; toast.classList.add('show'); toastTimer = setTimeout(() => toast.classList.remove('show'), 2200); }
+  renderRankings(); renderHighlights(); setChartRange('intraday');
+</script>
+</body>
+</html>

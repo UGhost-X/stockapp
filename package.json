@@ -3,10 +3,15 @@
   "version": "1.0.0",
   "main": "src/index.js",
   "scripts": {
-    "test": "node --test tests/*.test.js",
+    "test": "node --test \"tests/*.test.js\"",
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "check": "node --check src/index.js && node --test tests/*.test.js"
+    "check": "node --check src/index.js && node --test \"tests/*.test.js\"",
+    "backfill:history": "node src/scripts/backfillHistory.js",
+    "web:dev": "npm --prefix apps/web run dev",
+    "web:build": "npm --prefix apps/web run build",
+    "web:typecheck": "npm --prefix apps/web run typecheck",
+    "web:e2e": "node apps/web/scripts/e2e-smoke.mjs"
   },
   "keywords": [],
   "author": "",
@@ -25,6 +30,6 @@
     "nodemon": "^3.1.14"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   }
 }

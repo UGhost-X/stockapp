@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>晨汐研究 Paper · 行情工作台原型 B</title>
+  <style>
+    :root {
+      --paper: #f4f0e7; --paper-light: #fbf8f1; --paper-deep: #eae3d6;
+      --ink: #171714; --ink-soft: #4d4a43; --muted: #817b70; --faint: #aaa294;
+      --line: #d8d0c1; --line-strong: #c5bbaa; --red: #c84332; --red-soft: #f3e2dc;
+      --green: #25765e; --green-soft: #e2ede7; --amber: #ad7626;
+      --serif: "Microsoft YaHei", "微软雅黑", sans-serif;
+      --sans: "Microsoft YaHei", "微软雅黑", sans-serif;
+      --mono: "Microsoft YaHei", "微软雅黑", sans-serif;
+      --shadow: 0 16px 42px rgba(51, 43, 31, .07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-width: 1080px; color: var(--ink); font-family: var(--sans);
+      background-color: var(--paper);
+      background-image: radial-gradient(rgba(97, 80, 57, .055) .6px, transparent .6px);
+      background-size: 5px 5px;
+    }
+    button, input { font: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .topline { height: 3px; background: var(--ink); }
+    .header { background: rgba(244, 240, 231, .95); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); }
+    .header-inner { max-width: 1480px; height: 80px; margin: 0 auto; padding: 0 42px; display: flex; align-items: center; gap: 43px; }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 205px; }
+    .seal { width: 38px; height: 38px; border: 1px solid var(--red); color: var(--red); display: grid; place-items: center; font: 21px var(--serif); position: relative; }
+    .seal::after { content: ""; position: absolute; inset: 3px; border: 1px solid rgba(200, 67, 50, .35); }
+    .brand-title { font: 700 21px var(--serif); letter-spacing: .12em; }
+    .brand-en { margin-top: 2px; color: var(--muted); font: 8px var(--mono); letter-spacing: .25em; }
+    .nav { display: flex; align-self: stretch; gap: 29px; }
+    .nav a { display: flex; align-items: center; color: var(--muted); font-size: 12px; position: relative; }
+    .nav a:hover { color: var(--ink); }
+    .nav a.active { color: var(--ink); font-weight: 600; }
+    .nav a.active::after { content: ""; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--red); }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: 17px; }
+    .market-closed { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; border-right: 1px solid var(--line); padding-right: 18px; }
+    .market-closed i { width: 6px; height: 6px; background: var(--amber); border-radius: 50%; }
+    .issue { font: 9px var(--mono); color: var(--muted); }
+    .header-search { width: 178px; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 11px; border: 1px solid var(--line); border-radius: 2px; background: rgba(255,255,255,.3); }
+    .header-search input { width: 100%; border: 0; outline: 0; background: transparent; font-size: 10px; }
+    .header-search input::placeholder { color: var(--faint); }
+    .ticker { border-bottom: 1px solid var(--line); background: rgba(251, 248, 241, .52); overflow: hidden; }
+    .ticker-inner { max-width: 1480px; margin: 0 auto; padding: 0 42px; height: 35px; display: flex; align-items: center; gap: 32px; }
+    .ticker-label { color: var(--red); font-size: 9px; font-weight: 700; letter-spacing: .1em; white-space: nowrap; }
+    .ticker-item { display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--ink-soft); white-space: nowrap; }
+    .ticker-item b { font: 500 10px var(--mono); }
+    .ticker-item em { font: normal 9px var(--mono); color: var(--red); }
+    .ticker-item.down em { color: var(--green); }
+    .ticker-item small { color: var(--faint); font-size: 8px; }
+    .page { max-width: 1480px; margin: 0 auto; padding: 42px 42px 50px; }
+    .masthead { display: grid; grid-template-columns: minmax(0, 1fr) 296px; gap: 60px; align-items: end; padding-bottom: 34px; border-bottom: 1px solid var(--ink); }
+    .dateline { display: flex; align-items: center; gap: 12px; color: var(--red); font: 9px var(--mono); letter-spacing: .14em; }
+    .dateline::before { content: ""; width: 24px; height: 1px; background: var(--red); }
+    .masthead h1 { max-width: 910px; margin: 15px 0 15px; font: 700 clamp(39px, 4.1vw, 60px)/1.08 var(--serif); letter-spacing: -.045em; }
+    .masthead h1 span { color: var(--red); }
+    .deck { max-width: 780px; color: var(--ink-soft); font: 14px/1.85 var(--serif); }
+    .deck b { color: var(--ink); font-weight: 600; }
+    .mast-actions { display: flex; gap: 10px; margin-top: 23px; }
+    .btn-primary, .btn-ghost { height: 38px; padding: 0 16px; border-radius: 2px; font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 9px; }
+    .btn-primary { border: 1px solid var(--ink); background: var(--ink); color: var(--paper-light); }
+    .btn-primary:hover { background: #302f2a; }
+    .btn-ghost { border: 1px solid var(--line-strong); background: transparent; color: var(--ink-soft); }
+    .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+    .temperature { padding-bottom: 3px; }
+    .temperature-head { display: flex; align-items: flex-end; justify-content: space-between; }
+    .temperature-head span { color: var(--muted); font: 9px var(--mono); letter-spacing: .1em; }
+    .temperature-head strong { font: 500 44px/1 var(--mono); letter-spacing: -.08em; }
+    .temperature-head strong small { margin-left: 3px; color: var(--faint); font: 9px var(--mono); }
+    .temperature-track { position: relative; height: 6px; margin: 14px 0 9px; background: var(--paper-deep); }
+    .temperature-track::before { content: ""; position: absolute; width: 82%; height: 100%; background: linear-gradient(90deg, var(--green), #c8a952 55%, var(--red)); }
+    .temperature-track i { position: absolute; left: 82%; top: 50%; width: 11px; height: 11px; border: 2px solid var(--paper); background: var(--red); border-radius: 50%; transform: translate(-50%, -50%); }
+    .temperature-scale { display: flex; justify-content: space-between; color: var(--faint); font: 8px var(--mono); }
+    .temperature-note { margin-top: 18px; padding: 12px 0 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; color: var(--muted); font-size: 9px; }
+    .temperature-note b { color: var(--red); font-weight: 500; }
+    .market-strip { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+    .strip-main { padding: 23px 28px 20px 0; border-right: 1px solid var(--line); }
+    .strip-kicker { color: var(--muted); font-size: 9px; letter-spacing: .08em; }
+    .strip-big { display: flex; align-items: baseline; gap: 12px; margin-top: 8px; }
+    .strip-big strong { font: 500 26px var(--mono); letter-spacing: -.05em; }
+    .strip-big span { color: var(--red); font: 10px var(--mono); }
+    .strip-cell { padding: 23px 20px 20px; border-right: 1px solid var(--line); }
+    .strip-cell:last-child { border-right: 0; }
+    .strip-cell span { color: var(--muted); font-size: 9px; }
+    .strip-cell b { display: block; margin-top: 9px; font: 500 19px var(--mono); letter-spacing: -.04em; }
+    .strip-cell small { display: block; margin-top: 5px; color: var(--faint); font-size: 8px; }
+    .red { color: var(--red) !important; }
+    .green { color: var(--green) !important; }
+    .content { display: grid; grid-template-columns: minmax(0, 1.67fr) minmax(320px, .73fr); gap: 38px; margin-top: 34px; }
+    .section-label { display: flex; align-items: center; gap: 10px; color: var(--red); font: 9px var(--mono); letter-spacing: .14em; }
+    .section-label::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+    .chart-panel { padding-top: 4px; }
+    .chart-head { display: flex; justify-content: space-between; align-items: flex-start; margin: 15px 0 5px; }
+    .chart-head h2 { margin: 0; font: 600 22px var(--serif); }
+    .chart-head p { margin: 6px 0 0; color: var(--muted); font: 10px/1.6 var(--sans); }
+    .range-tabs { display: flex; gap: 1px; border: 1px solid var(--line); background: var(--line); }
+    .range-tabs button { border: 0; padding: 6px 10px; background: var(--paper-light); color: var(--muted); font: 8px var(--mono); cursor: pointer; }
+    .range-tabs button.active { color: var(--paper-light); background: var(--ink); }
+    .chart { position: relative; height: 248px; margin-top: 24px; border-bottom: 1px solid var(--line); background: repeating-linear-gradient(to bottom, transparent 0, transparent 60px, rgba(100,86,68,.08) 61px); }
+    .chart svg { width: 100%; height: 100%; overflow: visible; }
+    .chart-axis { display: flex; justify-content: space-between; padding-top: 8px; color: var(--faint); font: 8px var(--mono); }
+    .chart-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; color: var(--muted); font-size: 8px; }
+    .legend { display: flex; gap: 16px; }
+    .legend span { display: flex; align-items: center; gap: 6px; }
+    .legend i { width: 16px; height: 1px; background: var(--red); }
+    .legend span:nth-child(2) i { background: var(--ink); }
+    .legend span:nth-child(3) i { height: 5px; background: var(--paper-deep); }
+    .insight { margin-top: 28px; padding: 18px 20px; background: rgba(251, 248, 241, .72); border-left: 2px solid var(--red); }
+    .insight-label { color: var(--red); font: 9px var(--mono); letter-spacing: .1em; }
+    .insight p { margin: 8px 0 0; color: var(--ink-soft); font: 13px/1.8 var(--serif); }
+    .right-column { border-left: 1px solid var(--line); padding-left: 31px; }
+    .breadth { padding-top: 4px; }
+    .breadth h2, .watch h2 { margin: 15px 0 17px; font: 600 20px var(--serif); }
+    .breadth-visual { display: flex; align-items: center; gap: 21px; padding: 19px 0 21px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .breadth-ring {
+      width: 118px; height: 118px; border-radius: 50%; flex: 0 0 auto; position: relative;
+      background: conic-gradient(var(--red) 0 86.2%, #b8b0a3 86.2% 95.1%, var(--green) 95.1% 100%);
+      display: grid; place-items: center;
+    }
+    .breadth-ring::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--paper); }
+    .breadth-ring div { position: relative; z-index: 1; text-align: center; }
+    .breadth-ring strong { display: block; font: 500 22px var(--mono); }
+    .breadth-ring span { color: var(--muted); font-size: 8px; }
+    .breadth-stats { flex: 1; display: grid; gap: 12px; }
+    .breadth-stat { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding-bottom: 8px; border-bottom: 1px dotted var(--line); }
+    .breadth-stat:last-child { border: 0; padding-bottom: 0; }
+    .breadth-stat span { color: var(--muted); font-size: 9px; }
+    .breadth-stat b { font: 500 13px var(--mono); }
+    .breadth-stat small { margin-left: 5px; color: var(--faint); font: 8px var(--mono); }
+    .breadth-copy { margin: 15px 0 0; color: var(--muted); font: 10px/1.7 var(--sans); }
+    .watch { margin-top: 34px; }
+    .note { padding: 15px 0 16px; border-top: 1px solid var(--line); }
+    .note:last-child { border-bottom: 1px solid var(--line); }
+    .note-meta { display: flex; justify-content: space-between; color: var(--faint); font: 8px var(--mono); }
+    .note-meta span:first-child { color: var(--red); }
+    .note h3 { margin: 8px 0 6px; font: 600 14px var(--serif); }
+    .note p { margin: 0; color: var(--muted); font: 10px/1.7 var(--sans); }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.67fr) minmax(320px, .73fr); gap: 38px; margin-top: 38px; }
+    .ranking { padding-top: 4px; }
+    .ranking-head { display: flex; justify-content: space-between; align-items: flex-start; }
+    .ranking-head h2 { margin: 15px 0 0; font: 600 22px var(--serif); }
+    .ranking-head p { margin: 6px 0 0; color: var(--muted); font-size: 9px; }
+    .list-tabs { display: flex; gap: 18px; padding-top: 12px; }
+    .list-tabs button { border: 0; border-bottom: 1px solid transparent; padding: 3px 0 5px; background: transparent; color: var(--muted); font-size: 9px; cursor: pointer; }
+    .list-tabs button.active { color: var(--red); border-bottom-color: var(--red); }
+    table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+    th { padding: 0 0 10px; color: var(--faint); font-size: 8px; font-weight: 500; text-align: right; border-bottom: 1px solid var(--ink); }
+    th:nth-child(1), td:nth-child(1) { width: 32px; text-align: left; }
+    th:nth-child(2), td:nth-child(2) { text-align: left; }
+    td { padding: 13px 0; border-bottom: 1px solid var(--line); text-align: right; color: var(--ink-soft); font: 10px var(--mono); }
+    tbody tr { cursor: pointer; transition: background .16s; }
+    tbody tr:hover { background: rgba(255,255,255,.35); }
+    .num { color: var(--faint); font: 8px var(--mono); }
+    .stock { display: flex; align-items: center; gap: 10px; }
+    .stock-mark { width: 26px; height: 26px; border: 1px solid var(--line-strong); border-radius: 50%; display: grid; place-items: center; color: var(--ink-soft); font: 10px var(--serif); background: var(--paper-light); }
+    .stock-name { color: var(--ink); font: 500 11px var(--sans); }
+    .stock-code { margin-top: 3px; color: var(--faint); font: 8px var(--mono); }
+    .pct { font-weight: 600; }
+    .method { padding: 21px 23px; background: var(--ink); color: #e9e3d7; }
+    .method .section-label { color: #d37a69; }
+    .method .section-label::after { background: rgba(255,255,255,.16); }
+    .method h2 { margin: 16px 0 10px; font: 600 21px var(--serif); }
+    .method p { margin: 0; color: #a9a397; font: 11px/1.85 var(--sans); }
+    .method-steps { display: grid; gap: 13px; margin-top: 20px; }
+    .method-step { display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12); }
+    .method-step span { color: #d37a69; font: 9px var(--mono); }
+    .method-step p { color: #c4bdaf; font-size: 10px; line-height: 1.6; }
+    .footer { max-width: 1480px; margin: 0 auto; padding: 24px 42px 36px; display: flex; justify-content: space-between; color: var(--faint); font: 8px var(--mono); border-top: 1px solid var(--line); }
+    .toast { position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 16px); padding: 11px 16px; background: var(--ink); color: var(--paper-light); font-size: 10px; opacity: 0; pointer-events: none; transition: .22s; z-index: 20; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 1180px) {
+      .header-inner, .ticker-inner, .page, .footer { padding-left: 28px; padding-right: 28px; }
+      .nav { gap: 18px; }
+      .header-search { width: 140px; }
+    }
+    /* Typography readability pass */
+    body { text-rendering: optimizeLegibility; font-kerning: normal; -webkit-font-smoothing: antialiased; }
+    .brand-en { font-size: 9.5px; }
+    .nav a { font-size: 13px; }
+    .market-closed { font-size: 11px; }
+    .issue { font-size: 10px; }
+    .header-search input { font-size: 11.5px; }
+    .ticker-label { font-size: 10px; }
+    .ticker-item, .ticker-item b { font-size: 11px; }
+    .ticker-item em { font-size: 10px; }
+    .ticker-item small { font-size: 9px; }
+    .dateline { font-size: 10.5px; }
+    .deck { font-size: 15px; }
+    .btn-primary, .btn-ghost { font-size: 11px; }
+    .temperature-head span, .temperature-head strong small { font-size: 10px; }
+    .temperature-scale { font-size: 9px; }
+    .temperature-note { font-size: 11px; }
+    .strip-kicker, .strip-cell span { font-size: 10.5px; }
+    .strip-cell b { font-size: 20px; }
+    .strip-cell small { font-size: 9.5px; }
+    .section-label { font-size: 10px; }
+    .chart-head p { font-size: 11.5px; }
+    .range-tabs button { font-size: 9.5px; }
+    .chart-axis { font-size: 9.5px; }
+    .chart-foot { font-size: 10px; }
+    .insight-label { font-size: 10px; }
+    .insight p { font-size: 14px; }
+    .breadth-ring span { font-size: 9.5px; }
+    .breadth-stat span { font-size: 11px; }
+    .breadth-stat b { font-size: 14px; }
+    .breadth-stat small { font-size: 9.5px; }
+    .breadth-copy { font-size: 11.5px; }
+    .note-meta { font-size: 9.5px; }
+    .note h3 { font-size: 15.5px; }
+    .note p { font-size: 11.5px; }
+    .ranking-head p { font-size: 10.5px; }
+    .list-tabs button { font-size: 10.5px; }
+    th { font-size: 9.5px; }
+    td { font-size: 11.5px; }
+    .num { font-size: 9.5px; }
+    .stock-name { font-size: 12px; }
+    .stock-code { font-size: 9.5px; }
+    .method p { font-size: 12.5px; }
+    .method-step span { font-size: 10px; }
+    .method-step p { font-size: 11.5px; }
+    .footer { font-size: 9.5px; }
+    .toast { font-size: 11.5px; }
+  /* Global scrollbar language */
+    * { scrollbar-width: thin; scrollbar-color: rgba(96,81,61,.30) rgba(235,228,215,.88); }
+    *::-webkit-scrollbar { width: 10px; height: 10px; }
+    *::-webkit-scrollbar-track { background: rgba(235,228,215,.88); }
+    *::-webkit-scrollbar-thumb { border: 2px solid rgba(235,228,215,.88); border-radius: 999px; background: rgba(96,81,61,.34); background-clip: padding-box; }
+    *::-webkit-scrollbar-thumb:hover { background: rgba(96,81,61,.55); background-clip: padding-box; }
+  </style>
+</head>
+<body>
+<div class="topline"></div>
+<header class="header">
+  <div class="header-inner">
+    <a class="brand" href="#" aria-label="晨汐研究">
+      <div class="seal">汐</div>
+      <div><div class="brand-title">晨汐研究</div><div class="brand-en">MARKET NOTES / 主版观察</div></div>
+    </a>
+    <nav class="nav">
+      <a class="active" href="#">市场总览</a><a href="#">行情中心</a><a href="#">个股研究</a><a href="#">数据任务</a>
+    </nav>
+    <div class="header-right">
+      <div class="market-closed"><i></i> 11.27 已收盘</div>
+      <div class="issue">ISSUE 026</div>
+      <label class="header-search"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="searchInput" type="search" placeholder="搜索股票"></label>
+    </div>
+  </div>
+</header>
+<div class="ticker">
+  <div class="ticker-inner">
+    <span class="ticker-label">收盘快照</span>
+    <span class="ticker-item">上涨家数 <b class="red">3,006</b><small>86.2%</small></span>
+    <span class="ticker-item">下跌家数 <b class="green">172</b><small>4.9%</small></span>
+    <span class="ticker-item">成交额 <b>1.13 万亿</b><em>+18.4%</em></span>
+    <span class="ticker-item">平均涨跌幅 <b class="red">+4.68%</b></span>
+    <span class="ticker-item">数据更新 <b>16:42</b><small>Eastmoney</small></span>
+  </div>
+</div>
+<main class="page">
+  <section class="masthead">
+    <div>
+      <div class="dateline">2026 年 11 月 27 日 · 星期五 · 收盘复盘</div>
+      <h1>放量普涨之后，<br><span>主线正在聚拢。</span></h1>
+      <p class="deck">今日沪深主板呈现罕见的高广度上涨，<b>3,006 只股票收红</b>，成交额回升至 1.13 万亿元。电子、有色与高端制造成为主要承接方向，但历史数据仍在回补，当前结论仅基于最新收盘快照。</p>
+      <div class="mast-actions">
+        <button class="btn-primary" id="reviewBtn">阅读今日复盘 <span>↗</span></button>
+        <button class="btn-ghost" id="watchBtn">加入观察清单 <span>＋</span></button>
+      </div>
+    </div>
+    <aside class="temperature">
+      <div class="temperature-head"><span>MARKET TEMPERATURE</span><strong>82<small>/ 100</small></strong></div>
+      <div class="temperature-track"><i></i></div>
+      <div class="temperature-scale"><span>冰点</span><span>平衡</span><span>过热</span></div>
+      <div class="temperature-note"><span>市场状态</span><b>强势 · 高位</b></div>
+    </aside>
+  </section>
+  <section class="market-strip">
+    <div class="strip-main"><div class="strip-kicker">主板情绪指数 / CLOSE</div><div class="strip-big"><strong>1,284.62</strong><span>+1.26%</span></div></div>
+    <div class="strip-cell"><span>上涨 / 平盘 / 下跌</span><b><i class="red" style="font-style:normal">3006</i> · 310 · <i class="green" style="font-style:normal">172</i></b><small>涨跌比 17.5 : 1</small></div>
+    <div class="strip-cell"><span>两市成交额</span><b>1.13 万亿</b><small>较昨日 +18.4%</small></div>
+    <div class="strip-cell"><span>平均涨跌幅</span><b class="red">+4.68%</b><small>中位数 +4.21%</small></div>
+    <div class="strip-cell"><span>数据覆盖</span><b>3,488</b><small>待回补 3,466 只</small></div>
+  </section>
+  <div class="content">
+    <section class="chart-panel">
+      <div class="section-label">01 / MARKET TREND</div>
+      <div class="chart-head"><div><h2>主板平均涨跌幅</h2><p>近 20 个交易日 · 收盘均值与成交量</p></div><div class="range-tabs" id="rangeTabs"><button class="active">1D</button><button>5D</button><button>20D</button><button>1Y</button></div></div>
+      <div class="chart">
+        <svg viewBox="0 0 800 238" preserveAspectRatio="none" aria-label="市场平均涨跌幅走势">
+          <defs><linearGradient id="paperArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c84332" stop-opacity=".13"/><stop offset="1" stop-color="#c84332" stop-opacity="0"/></linearGradient></defs>
+          <path d="M0 184 C35 190 54 174 88 176 S132 169 167 158 S215 173 249 148 S294 143 329 130 S377 138 412 116 S462 126 494 97 S538 112 573 82 S620 94 653 66 S714 73 746 47 S781 40 800 30 V238 H0Z" fill="url(#paperArea)"/>
+          <path d="M0 184 C35 190 54 174 88 176 S132 169 167 158 S215 173 249 148 S294 143 329 130 S377 138 412 116 S462 126 494 97 S538 112 573 82 S620 94 653 66 S714 73 746 47 S781 40 800 30" fill="none" stroke="#c84332" stroke-width="2"/>
+          <path d="M0 197 C75 190 135 186 207 179 S345 166 423 157 S575 145 655 130 S744 121 800 115" fill="none" stroke="#171714" stroke-width="1" stroke-dasharray="3 4" opacity=".55"/>
+          <g fill="#d8d0c1">
+            <rect x="18" y="215" width="13" height="14"/><rect x="55" y="207" width="13" height="22"/><rect x="92" y="211" width="13" height="18"/><rect x="129" y="199" width="13" height="30"/><rect x="166" y="208" width="13" height="21"/><rect x="203" y="194" width="13" height="35"/><rect x="240" y="201" width="13" height="28"/><rect x="277" y="186" width="13" height="43"/><rect x="314" y="197" width="13" height="32"/><rect x="351" y="181" width="13" height="48"/><rect x="388" y="192" width="13" height="37"/><rect x="425" y="173" width="13" height="56"/><rect x="462" y="185" width="13" height="44"/><rect x="499" y="163" width="13" height="66"/><rect x="536" y="178" width="13" height="51"/><rect x="573" y="154" width="13" height="75"/><rect x="610" y="169" width="13" height="60"/><rect x="647" y="147" width="13" height="82"/><rect x="684" y="161" width="13" height="68"/><rect x="721" y="137" width="13" height="92"/><rect x="758" y="151" width="13" height="78"/>
+          </g>
+          <circle cx="800" cy="30" r="4" fill="#fbf8f1" stroke="#c84332" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="chart-axis"><span>10.30</span><span>11.03</span><span>11.06</span><span>11.11</span><span>11.14</span><span>11.17</span><span>11.20</span><span>11.25</span><span>11.27</span></div>
+      <div class="chart-foot"><div class="legend"><span><i></i> 平均涨跌幅</span><span><i></i> 5日均线</span><span><i></i> 成交额</span></div><span>数据截至 15:00</span></div>
+      <div class="insight"><div class="insight-label">EDITOR'S NOTE / 观察</div><p>上涨广度显著扩张，但成交额集中度仍高。若后续两个交易日无法维持万亿以上成交，快速普涨更可能演化为结构行情，而非全面趋势。</p></div>
+    </section>
+    <aside class="right-column">
+      <section class="breadth">
+        <div class="section-label">02 / BREADTH</div><h2>市场广度</h2>
+        <div class="breadth-visual">
+          <div class="breadth-ring"><div><strong>86.2%</strong><span>上涨占比</span></div></div>
+          <div class="breadth-stats"><div class="breadth-stat"><span>上涨</span><b class="red">3,006 <small>86.2%</small></b></div><div class="breadth-stat"><span>平盘</span><b>310 <small>8.9%</small></b></div><div class="breadth-stat"><span>下跌</span><b class="green">172 <small>4.9%</small></b></div></div>
+        </div>
+        <p class="breadth-copy">市场广度进入过去 60 个交易日的高位区间。上涨家数约为下跌家数的 17.5 倍。</p>
+      </section>
+      <section class="watch">
+        <div class="section-label">03 / WATCHLIST</div><h2>今日观察</h2>
+        <article class="note"><div class="note-meta"><span>强势方向</span><span>11:42</span></div><h3>PCB 与消费电子共振</h3><p>东山精密、沪电股份、生益科技同步放量，成交额进入全市场前列。</p></article>
+        <article class="note"><div class="note-meta"><span>风险提示</span><span>14:18</span></div><h3>ST 板块波动加剧</h3><p>涨幅榜与跌幅榜均出现 ST 标的，短线交易风险显著高于主板均值。</p></article>
+        <article class="note"><div class="note-meta"><span>数据状态</span><span>16:42</span></div><h3>历史回补尚未完成</h3><p>当前仅有 1 个交易日完整快照，趋势类指标需要等待回补完成后再确认。</p></article>
+      </section>
+    </aside>
+  </div>
+  <div class="lower-grid">
+    <section class="ranking">
+      <div class="section-label">04 / MOVERS</div>
+      <div class="ranking-head">
+        <div><h2>今日个股榜</h2><p>收盘快照 · 成交额及涨跌幅排名</p></div>
+        <div class="list-tabs" id="listTabs"><button class="active" data-list="gainers">涨幅</button><button data-list="losers">跌幅</button><button data-list="active">成交额</button></div>
+      </div>
+      <table><thead><tr><th>#</th><th>股票</th><th>最新价</th><th>涨跌幅</th><th>成交额</th><th>换手率</th></tr></thead><tbody id="stockRows"></tbody></table>
+    </section>
+    <aside class="method">
+      <div class="section-label">05 / METHOD</div>
+      <h2>如何阅读这页复盘</h2>
+      <p>行情数据首先是事实，其次才是观点。页面刻意降低了信息密度，让异常广度和数据完整性优先被看见。</p>
+      <div class="method-steps">
+        <div class="method-step"><span>01</span><p>先看上涨广度与成交额，判断市场是普涨还是少数权重推动。</p></div>
+        <div class="method-step"><span>02</span><p>再看成交额前列，识别资金真正聚集的方向，而非只看涨幅。</p></div>
+        <div class="method-step"><span>03</span><p>最后检查数据覆盖和回补状态，避免用不完整数据下结论。</p></div>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer class="footer"><span>晨汐研究 · MARKET NOTES</span><span>演示原型 B / 数据日期 2026-11-27 / 非实时行情</span><span>PAPER EDITION</span></footer>
+<div class="toast" id="toast">已记录</div>
+<script>
+  const lists = {
+    gainers: [
+      ['香江控股','600162','3.36',10.16,'3.58 亿','3.36%'], ['飞乐音响','600651','4.36',10.10,'1.57 亿','1.48%'],
+      ['全筑股份','603030','3.16',10.10,'4.04 亿','9.83%'], ['皖通科技','002331','6.44',10.09,'1.06 亿','4.17%'],
+      ['远东传动','002406','6.00',10.09,'2.29 亿','6.95%'], ['华软科技','002453','4.91',10.09,'5.03 亿','16.81%'],
+      ['仁东控股','002647','6.44',10.09,'2.30 亿','3.66%'], ['宁波建工','601789','3.71',10.09,'2.88 亿','7.21%']
+    ],
+    losers: [
+      ['青岛食品','001219','17.39',-9.99,'8.80 亿','12.49%'], ['东方海洋','002086','4.34',-9.01,'34.55 亿','21.37%'],
+      ['金新农','002548','4.90',-8.07,'12.42 亿','14.64%'], ['ST节能','000820','2.22',-7.50,'0.89 亿','3.25%'],
+      ['襄阳轴承','000678','20.63',-6.06,'37.47 亿','19.18%'], ['*ST亿晶','600537','1.46',-5.81,'1.44 亿','4.38%'],
+      ['北纬科技','002148','10.66',-5.66,'26.32 亿','17.26%'], ['獐子岛','002069','3.47',-5.45,'2.56 亿','5.17%']
+    ],
+    active: [
+      ['东山精密','002384','79.77',10.00,'121.78 亿','10.10%'], ['工业富联','601138','44.74',9.12,'91.17 亿','2.89%'],
+      ['沪电股份','002463','89.20',10.00,'90.88 亿','7.24%'], ['兆易创新','603986','217.34',10.00,'90.33 亿','8.65%'],
+      ['紫金矿业','601899','24.85',4.63,'88.76 亿','2.16%'], ['生益科技','600183','68.04',10.01,'86.10 亿','5.52%'],
+      ['京东方A','000725','4.80',6.67,'78.95 亿','8.34%'], ['立讯精密','002475','50.60',9.05,'63.15 亿','3.95%']
+    ]
+  };
+  const rows = document.getElementById('stockRows');
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  let currentList = 'gainers';
+  function rowHtml(item, index) {
+    const isUp = item[3] >= 0;
+    return `<tr data-name="${item[0]}" data-code="${item[1]}"><td class="num">${String(index + 1).padStart(2,'0')}</td><td><div class="stock"><div class="stock-mark">${item[0].slice(0,1)}</div><div><div class="stock-name">${item[0]}</div><div class="stock-code">${item[1]}.${item[1].startsWith('6') ? 'SH' : 'SZ'}</div></div></div></td><td>${item[2]}</td><td class="pct ${isUp ? 'red' : 'green'}">${isUp ? '+' : ''}${item[3].toFixed(2)}%</td><td>${item[4]}</td><td>${item[5]}</td></tr>`;
+  }
+  function render(list = currentList, filter = '') {
+    currentList = list;
+    const data = lists[list].filter((item) => item[0].includes(filter) || item[1].includes(filter));
+    rows.innerHTML = data.length ? data.map(rowHtml).join('') : '<tr><td colspan="6" style="padding:32px;text-align:center;color:#aaa294">没有匹配的股票</td></tr>';
+  }
+  document.getElementById('listTabs').addEventListener('click', (event) => {
+    const button = event.target.closest('button'); if (!button) return;
+    document.querySelectorAll('#listTabs button').forEach((item) => item.classList.remove('active'));
+    button.classList.add('active'); render(button.dataset.list, document.getElementById('searchInput').value.trim());
+  });
+  document.getElementById('searchInput').addEventListener('input', (event) => render(currentList, event.target.value.trim()));
+  rows.addEventListener('click', (event) => {
+    const row = event.target.closest('tr'); if (!row) return;
+    showToast(`打开 ${row.dataset.name} · ${row.dataset.code} 的个股页`);
+  });
+  document.getElementById('rangeTabs').addEventListener('click', (event) => {
+    const button = event.target.closest('button'); if (!button) return;
+    document.querySelectorAll('#rangeTabs button').forEach((item) => item.classList.remove('active'));
+    button.classList.add('active'); showToast(`切换至 ${button.textContent} 区间`);
+  });
+  document.getElementById('reviewBtn').addEventListener('click', () => showToast('复盘文章将在正式版中展开'));
+  document.getElementById('watchBtn').addEventListener('click', () => showToast('已将当前市场加入观察清单'));
+  function showToast(text) { clearTimeout(toastTimer); toast.textContent = text; toast.classList.add('show'); toastTimer = setTimeout(() => toast.classList.remove('show'), 2100); }
+  render();
+</script>
+</body>
+</html>

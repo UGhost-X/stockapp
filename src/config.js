@@ -41,6 +41,7 @@ module.exports = {
   syncCron: process.env.SYNC_CRON || '35 16 * * 1-5',
   timezone: process.env.SYNC_TIMEZONE || 'Asia/Shanghai',
   initialLookbackDays: Math.max(0, readInt('INITIAL_LOOKBACK_DAYS', 0)),
+  historyStartDate: process.env.HISTORY_START_DATE || '1990-01-01',
   syncConcurrency: Math.max(1, readInt('SYNC_CONCURRENCY', 3)),
   requestTimeoutMs: Math.max(1000, readInt('REQUEST_TIMEOUT_MS', 15000)),
   requestRetries: Math.max(1, readInt('REQUEST_RETRIES', 2)),

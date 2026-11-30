@@ -16,3 +16,6 @@ logs/
 # Dependencies and build output
 node_modules/
 dist/
+
+# Local prototypes and browser test artifacts
+/tmp/
